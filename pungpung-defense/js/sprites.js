@@ -32,7 +32,7 @@ const LOOK={
  jangseung:[['drum','#c4392c','x'],['eye','#3c78b5','x'],['roof','#3f6f5a','x']],
  beaver:[['helmet','#d08a2a','log'],['band','#3c78b5','log'],['leaf','#4a7a3a','log']],
 };
-function hat(q,c,kind,col,y,w){ // y: 머리 꼭대기, w: 머리 반폭
+let hat=function(q,c,kind,col,y,w){ // y: 머리 꼭대기, w: 머리 반폭
   switch(kind){
     case'band':q.p(`M${-w},${y+13} Q0,${y+5} ${w},${y+13} L${w},${y+18} Q0,${y+10} ${-w},${y+18}Z`,col);q.p(`M${w-2},${y+14} l10,-5 l-2,8 l5,3 l-12,-1Z`,col);break;
     case'helmet':q.p(`M${-w-1},${y+14} Q${-w},${y-9} 0,${y-10} Q${w},${y-9} ${w+1},${y+14} Q0,${y+5} ${-w-1},${y+14}Z`,col);q.p(`M-3,${y-9} L0,${y-19} L3,${y-9}Z`,'#f2c84b');q.l(`M${-w+6},${y+4} Q${-w+8},${y-4} -6,${y-6}`,'rgba(255,255,255,.55)',2.5);break;
@@ -53,7 +53,7 @@ function hat(q,c,kind,col,y,w){ // y: 머리 꼭대기, w: 머리 반폭
     case'sun':for(let i=0;i<9;i++){const a=Math.PI+i/8*Math.PI;q.p(`M${Math.cos(a-.12)*15},${y+6+Math.sin(a-.12)*13} L${Math.cos(a)*27},${y+6+Math.sin(a)*24} L${Math.cos(a+.12)*15},${y+6+Math.sin(a+.12)*13}Z`,'#ffd04a')}break;
     case'straw':q.e(0,y+6,w+10,6,'#e3c178');q.p(`M-14,${y+5} Q0,${y-19} 14,${y+5}Z`,'#edd08c');q.l(`M-12,${y+3} Q0,${y+7} 12,${y+3}`,col,3);break;
   }}
-function weapon(q,c,kind,T,col){const k=T>=3?1.25:1;c.save();c.translate(27,10);c.scale(k,k);
+let weapon=function(q,c,kind,T,col){const k=T>=3?1.25:1;c.save();c.translate(27,10);c.scale(k,k);
   switch(kind){
     case'rock':q.e(0,0,9,9,'#a87038');q.p('M-9,-3 Q0,-13 9,-3 Q0,1 -9,-3Z','#6d4a26');break;
     case'acorns':q.e(-3,3,6,7,'#c98a45');q.p('M-9,1 Q-3,-8 3,1Z','#6d4a26');q.e(6,-4,5,6,'#c98a45');q.p('M1,-6 Q6,-13 11,-6Z','#6d4a26');break;
@@ -118,23 +118,25 @@ const BODY={
 };
 const HEADY={squirrel:-28,rabbit:-27,mole:-26,hedgehog:-17,penguin:-26,spider:-24,owl:-28,turtle:-20,magpie:-25,elephant:-28,tiger:-28,fox:-27,imugi:-28,goblin:-30,raccoon:-27,bear:-28,jangseung:-40,beaver:-26};
 const HEADW={squirrel:19,rabbit:18,mole:18,hedgehog:15,penguin:17,spider:18,owl:19,turtle:18,magpie:16,elephant:18,tiger:20,fox:18,imugi:18,goblin:20,raccoon:20,bear:20,jangseung:19,beaver:19};
+// 자기 몸에 단계 표현이 들어 있는 타워
+const RIG=new Set(['wizard','vampire','tesla','golem','clock','core','drone','glitch','tank','missile','radio','mudang','seal','doll','ufo','hole','sat','drake']);
 // 타워 한 기를 (0,0) 중심, 대략 100×100 크기로 그린다
 function drawTower(c,type,up=[0,0,0],evo=false,lv=1){
   const q=P(c);const hero=!!HEROES[type];const T=hero?0:Math.max(...up);const pi=hero?0:up.indexOf(T);const L=hero?null:LOOK[type][pi];
   c.save();c.lineJoin='round';
   if(evo){const g=c.createRadialGradient(0,0,10,0,0,62);g.addColorStop(0,'rgba(255,232,140,.95)');g.addColorStop(.6,'rgba(255,196,60,.45)');g.addColorStop(1,'rgba(255,180,40,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,62,0,T2);c.fill();for(let i=0;i<12;i++){c.save();c.rotate(i/12*T2);q.p('M-4,-46 L0,-62 L4,-46Z','#ffd65a',0);c.restore()}for(const s of[-1,1])q.p(`M${s*10},4 Q${s*44},-34 ${s*58},-14 Q${s*52},-6 ${s*54},4 Q${s*44},6 ${s*42},16 Q${s*28},14 ${s*12},20Z`,'#fff3c4')}
   else if(T>=5||(hero&&lv>=20)){const g=c.createRadialGradient(0,2,8,0,2,56);const k=hero?HEROES[type].c:L[1];g.addColorStop(0,shade(k,.55));g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.beginPath();c.arc(0,2,56,0,T2);c.fill()}
-  if(T>=4&&type!=='turtle'&&type!=='jangseung')q.p('M-15,2 Q-36,22 -30,42 Q0,34 30,42 Q36,22 15,2Z',shade(L[1],-.12));
+  if(T>=4&&!RIG.has(type)&&type!=='turtle'&&type!=='jangseung')q.p('M-15,2 Q-36,22 -30,42 Q0,34 30,42 Q36,22 15,2Z',shade(L[1],-.12));
   if(T>=2&&type==='jangseung')q.p('M-24,40 Q0,30 24,40 Q26,46 0,47 Q-26,46 -24,40Z',L[1]);
   BODY[type](q,c,L,evo?5:T);
   if(!hero){
-    if(T>=1&&!['turtle','jangseung','imugi','hedgehog','spider','mole'].includes(type)){q.p('M-15,6 Q0,14 15,6 L14,12 Q0,20 -14,12Z',L[1])}
+    if(T>=1&&!['turtle','jangseung','imugi','hedgehog','spider','mole'].includes(type)&&!RIG.has(type)){q.p('M-15,6 Q0,14 15,6 L14,12 Q0,20 -14,12Z',L[1])}
     if(T>=1&&type==='mole')q.p('M-17,4 Q0,12 17,4 L16,10 Q0,18 -16,10Z',L[1]);
     if(type==='turtle'){if(T>=1){q.l('M0,-20 V-46',INK,5);q.l('M0,-20 V-46','#8a5a34',2.6);q.p(`M1,-46 Q16,-50 28,-42 L28,-28 Q14,-34 1,-28Z`,L[1])}if(T>=3){for(const x of[-22,-6,10])q.e(x,20,6,6,'#2c2a33');q.p('M-40,12 l-12,-12 l4,18Z',L[1])}if(T>=4)q.p('M-28,-6 l4,-14 l5,11 l5,-15 l5,13 M12,-10 l6,-13 l4,12 l7,-9 l0,14','#d9dfe6')}
     else if(type==='jangseung'){if(L[0]==='drum'&&T>=2){for(const s of[-1,1]){q.e(s*26,18,9,12,L[1]);q.e(s*26,18,5,8,'#f4ead2')}}if(L[0]==='eye'&&T>=2){q.e(0,-32,8,6,'#fff');q.e(0,-32,3.4,3.4,L[1],0,0)}if(L[0]==='roof'&&T>=2)q.p('M-34,-28 Q0,-44 34,-28 L27,-39 Q0,-54 -27,-39Z',L[1]);if(T>=4)q.p('M-30,-30 Q0,-48 30,-30 L24,-42 Q0,-58 -24,-42Z',shade(L[1],-.2))}
     else{
-      if(T>=2||L[2]!=='claw')weapon(q,c,L[2],T);
-      if(T>=3||(T>=2&&['gat','band','goggles','straw','leaf'].includes(L[0])))hat(q,c,L[0],L[1],HEADY[type],HEADW[type]);
+      if(T>=2||L[2]!=='claw')weapon(q,c,L[2],T,L[1]);
+      if(L[0]!=='x'&&L[0]!=='coil'&&L[0]!=='dish'&&L[0]!=='cap'&&!(type==='missile')&&(T>=3||T>=2&&RIG.has(type)&&!['headset','tao'].includes(L[0])||(T>=2&&['gat','band','goggles','straw','leaf'].includes(L[0]))))hat(q,c,L[0],L[1],HEADY[type],HEADW[type]);
     }
     if(T>=5&&!evo&&type!=='jangseung'){c.save();c.translate(0,HEADY[type]-17-(L[0]==='sun'?4:0));c.scale(.62,.62);hat(q,c,'crown',0,0,12);c.restore()}
     if(evo){c.save();c.translate(0,HEADY[type]-16);hat(q,c,'crown',0,0,12);c.restore()}
@@ -192,7 +194,7 @@ const balCache=new Map();
 function balloonSprite(k,o,sc){const key=k+(o.camo?'c':'')+(o.re?'r':'')+(o.fo?'f':'')+(o.dmg||0)+sc.toFixed(2);let s=balCache.get(key);if(s)return s;const r=BL[k].r,H=BL[k].air?r*1.75:r*2.1,px=Math.ceil(H*2*sc);s=document.createElement('canvas');s.width=s.height=px;s.half=H;const c=s.getContext('2d');c.translate(px/2,px/2);c.scale(sc,sc);drawBalloon(c,k,o);if(balCache.size>300)balCache.clear();balCache.set(key,s);return s}
 
 // ── 투사체 ──
-function drawShot(c,v,a){ // 원점에서 오른쪽을 향해
+let drawShot=function(c,v,a){ // 원점에서 오른쪽을 향해
   const q=P(c);c.lineJoin='round';
   switch(v){
     case'acorn':q.e(0,0,7,5.4,'#c98a45');q.p('M-1,-6 Q-10,-6 -9,0 Q-10,6 -1,6Z','#6d4a26',1,1.6);break;

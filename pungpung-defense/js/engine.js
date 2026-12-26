@@ -38,7 +38,7 @@ class Game{
   }
   startRound(){
     if(this.state!=='idle')return false;
-    this.round++;this.state='wave';this.wt=0;this.rTime=0;
+    this.round++;this.state='wave';this.dirty=true;this.wt=0;this.rTime=0;
     const gs=this.roundGroups(this.round);this.queue=[];let L=0;this.superC=this.round>=48;
     for(const g of gs){for(let i=0;i<g.n;i++)this.queue.push({t:g.at+(g.n>1?g.dur*i/(g.n-1):0),g});L+=g.n*this.weight(g.k)}
     this.queue.sort((a,b)=>a.t-b.t);this.qi=0;
@@ -111,10 +111,11 @@ class Game{
       let v=base*e.b.sp*e.sl*e.sm; e.sm=1;
       if(e.fr>0){e.fr-=dt;v=0;if(e.fr<=0&&e.fs){e.sl=Math.min(e.sl,e.fs);e.slT=Math.max(e.slT,e.fst);e.fs=0}}
       if(e.st>0){e.st-=dt;v=0}
+      if(e.hkT>0){e.hkT-=dt;v*=-.7}
       for(let q=0;q<G.fast.length;q++){const z=G.fast[q];if(z[0]===e.p&&e.d>z[1]&&e.d<z[2])v*=1.6}
       for(let q=0;q<G.mud.length;q++){const z=G.mud[q];if(z[0]===e.p&&e.d>z[1]&&e.d<z[2])v*=.65}
       e.hid=false;for(let q=0;q<G.tun.length;q++){const z=G.tun[q];if(z[0]===e.p&&e.d>z[1]&&e.d<z[2])e.hid=true}
-      if(e.kb>0){const m=Math.min(e.kb,520*dt);e.kb-=m;e.d=Math.max(0,e.d-m)}else e.d+=v*dt;
+      if(e.kb>0){const m=Math.min(e.kb,520*dt);e.kb-=m;e.d=Math.max(0,e.d-m)}else e.d=Math.max(0,e.d+v*dt);
       const len=G.paths[e.p].len;
       if(e.d>=len){this.leak(e);continue}
       this.place(e);
@@ -144,7 +145,7 @@ class Game{
   sees(s,e){return !e.camo||e.seen>0||(s&&s.camo)}
   hit(e,dmg,dt,t,a,kids){
     if(e.dead)return false;const s=t&&t.s;
-    if(dt!=='N'&&!(s&&s.allType)&&e.b.im.includes(dt)&&!(e.k==='ceramic')){if(a&&this.rng()<.15)this.emit('tink',e.x,e.y);return false}
+    if(dt!=='N'&&!(s&&s.allType)&&!e.nim&&e.b.im.includes(dt)&&!(e.k==='ceramic')){if(a&&this.rng()<.15)this.emit('tink',e.x,e.y);return false}
     let d=dmg;if(a){if(e.air)d+=a.air||0;if(e.k==='ceramic')d+=a.cer||0;if(a.camoMul&&e.camo)d*=a.camoMul;if(s&&s.dmgMul)d*=s.dmgMul;
       if(a.crit){a.cc=(a.cc||0)+1;if(a.cc>=a.crit.every){a.cc=0;d*=a.crit.mul;this.emit('crit',e.x,e.y,{v:Math.round(d)})}}
       if(this.critK&&this.rng()<.04){d*=3}
@@ -153,6 +154,7 @@ class Game{
     if(a&&a.fx)this.applyFx(e,a.fx,t);
     if(d<=0)return true;
     const dealt=Math.min(d,e.hp);if(t)t.dmg+=dealt;
+    const lk=e.lk;if(lk&&!this._sh&&a!==null&&lk.bud>0&&lk.till>this.time){this._sh=true;lk.bud--;const q=Math.max(1,d*lk.sh);for(const o of [...lk.m])if(o!==e&&!o.dead)this.hit(o,q,'N',lk.t,null);this._sh=false;if(e.dead)return true}
     e.hp-=d;e.flash=.08;
     if(e.hp<=0)this.pop(e,-e.hp,dt,t,a,kids);
     return true;
@@ -183,6 +185,7 @@ class Game{
       if(e.re&&REGROW.includes(ch[i])&&REGROW.includes(e.top))c.top=e.top;
       c.seen=e.seen;if(e.soak){c.sl=e.sl;c.slT=e.slT;c.burn=e.burn;c.bT=e.bT;c.bs=e.bs;c.soak=1;c.vul=e.vul;c.vT=e.vT}
       if(kids)kids.push(c.id);
+      if(e.nim)c.nim=1;if(e.rw)c.rw=e.rw;if(e.lk&&i===0&&e.lk.m.length<60){c.lk=e.lk;e.lk.m.push(c)}
       if(over>0&&!e.air&&!c.air)this.hit(c,over,dt,t,null,kids);
     }
   }
@@ -232,12 +235,15 @@ class Game{
   runTraps(dt){
     const T=this.traps;let j=0;if(this.state!=='wave')return;
     for(let i=0;i<T.length;i++){const q=T[i];q.age+=dt;q.life-=dt;let alive=q.life>0;
+      if(a0(q)&&alive)this.wellPull(q,dt);
+      if(!alive&&q.a.nova&&q.life<=0)this.splash(q.x,q.y,q.a.nova,q.t);
       if(alive&&q.age>.25){const a=q.a;if(a.tick){q.tick-=dt;if(q.tick<=0){q.tick=a.tick;const L=this.query(q.x,q.y,a.r,TMP);for(const e of L)if(this.sees(q.t.s,e))this.hit(e,a.dmg,a.dt,q.t,a)}}
         else{const L=this.query(q.x,q.y,a.r*.6,TMP);for(const e of L){if(q.pc<=0)break;if(q.h.includes(e.id))continue;q.h.push(e.id);if(this.hit(e,a.dmg,a.dt,q.t,a))q.pc--}
           if(q.pc<=0){alive=false;if(a.boom)this.splash(q.x,q.y,a.boom,q.t)}}}
       if(alive)T[j++]=q}
     T.length=j;
   }
+  wellPull(q,dt){const a=q.a,R=a.r;for(const e of this.en){if(e.dead||e.p!==q.wp||e.b.boss||(e.air&&(!a.pa||e.b.tough))||(e.gw||0)>7)continue;const o=q.wd-e.d;if(Math.abs(o)>R)continue;e.gw=(e.gw||0)+dt;e.sm=Math.min(e.sm,e.air?.45:.12);const m=(e.air?.35:1)*a.pull*dt;e.d+=clamp(o,-m,m)}}
   addWalker(t,w,p,d){if(this.walk.length>60)return;this.walk.push({t,p,d,hp:w.hp,mhp:w.hp,dmg:w.dmg,dt:w.dt||'N',v:w.v,sp:w.sp||85,x:0,y:0,h:[],r:w.hp>1000?34:15,hx:0,a:{fx:w.fx||null,air:0,cer:0}})}
   runWalkers(dt){
     const W=this.walk;let j=0;
@@ -276,7 +282,7 @@ class Game{
   }
   buy(type,x,y,free){const c=this.price(type);if(!free&&(this.cash<c||!this.canPlace(type,x,y)))return null;if(!free)this.cash-=c;const d=this.def(type);
     const t={id:this.nid++,type,x,y,up:[0,0,0],spent:c,dmg:0,pops:0,cd:[],mode:'first',hero:!!d.hero,lv:1,xp:0,abT:{},hm:1,hT:0,ang:0,face:1,shot:0,orb:0,stun:0,evo:false,deg:0,aim:null,born:this.time,pl:0};
-    if(!d.hero){this.firstBuy=false;this.typesUsed.add(type)}else if(this.has('hero'))t.lv=3;if(type==='reaper')t.mode='strong';
+    if(!d.hero){this.firstBuy=false;this.typesUsed.add(type)}else if(this.has('hero'))t.lv=3;if(type==='reaper'||d.mode0)t.mode='strong';
     this.towers.push(t);
     if(d.aim){let b=null,bd=1e9;for(const p of this.geo.paths)for(let i=0;i<p.n;i+=4){const q=(p.x[i]-x)**2+(p.y[i]-y)**2;if(q<bd){bd=q;b=[p.x[i],p.y[i]]}}t.aim={x:b[0],y:b[1]}}
     this.dirty=true;this.recompute();this.emit('place',x,y,{});return t}
@@ -292,6 +298,7 @@ class Game{
     const wd=()=>this.geo.waterDist(x,y);const G=this.geo;
     const cover=R=>{let n=0;for(const p of G.paths)for(let i=0;i<p.n;i+=3)if((p.x[i]-x)**2+(p.y[i]-y)**2<R*R)n+=3;return n*STEP/(2*R)};
     const pct=v=>Math.round(v*100)+'%';
+    const X=TRAIT2[type];if(X){const[on,label,f]=X(this,x,y,self,near,range);return{on,label,f}}
     switch(type){
       case'squirrel':{const n=Math.min(5,near(120,t=>t.type===type).length);return{on:n>0,label:`무리 ${n}마리 · 공격 속도 +${n*6}%`,f:rt(n*.06)}}
       case'rabbit':{const v=clamp((cover(range)-.9)/1.4,0,1)*.3;return{on:v>.05,label:`굽잇길 · 공격 속도 +${pct(v)}`,f:rt(v)}}
@@ -316,7 +323,7 @@ class Game{
   }
   combosFor(t){const R=COMBO_R*(this.has('combo')?1.2:1);if(t.hero)return[];return COMBOS.filter(c=>c.set.includes(t.type)&&c.set.every(k=>k===t.type||this.towers.some(q=>q.type===k&&Math.hypot(q.x-t.x,q.y-t.y)<=R)))}
   baseStats(t){
-    const d=this.def(t.type);const s={range:d.range,atks:d.atks.map(a=>cloneAtk({dmg:1,pc:1,n:1,spr:.2,air:0,cer:0,sp:600,r:9,...a})),abs:[],aura:d.aura?{...d.aura}:null,camo:false,inc:d.inc||0,incMul:1,los:!d.ground};
+    const d=this.def(t.type);const s={range:d.range,atks:d.atks.map(a=>cloneAtk({dmg:1,pc:1,n:1,spr:.2,air:0,cer:0,sp:600,r:9,...a})),abs:[],aura:d.aura?{...d.aura}:null,camo:false,inc:d.inc||0,heat:d.heat?{...d.heat,vent:{...d.heat.vent}}:null,gut:d.gut?{...d.gut}:null,incMul:1,los:!d.ground};
     s.atks.forEach(a=>{if(a.k==='lob')a.lob=1});
     if(t.hero)d.lv(s,s.atks[0],t.lv);
     else{for(let p=0;p<3;p++)for(let i=0;i<t.up[p];i++)d.paths[p][1][i][3](s,s.atks[0]);
@@ -330,6 +337,7 @@ class Game{
     for(const t of this.towers){const s=t.own=this.baseStats(t);
       for(const k of ks)k.stat(t,s,s.atks[0]);
       if(!t.hero){const tr=this.trait(t.type,t.x,t.y,t,s.range);if(tr.on)tr.f(s,s.atks[0]);if(tr.always)tr.always(s);t.trait=tr;
+        const res=resonance(this,this.def(t.type).cat);t.res=res;if(RES[res]){rt(RES[res].rate)(s);if(RES[res].dmg)s.pre=(s.pre||1)*RES[res].dmg}
         t.combos=this.combosFor(t);for(const c of t.combos){c.mod[t.type](s,s.atks[0]);if(!this.combosOn.has(c.id)){this.combosOn.add(c.id);this.emit('combo',t.x,t.y,{c})}}
         const m=this.mastery[t.type]||0;if(m&&m<50)rt(m*.006)(s)}
       const th=this.theme;
@@ -338,6 +346,7 @@ class Game{
       if(th==='rain'){if(t.type==='imugi'||t.type==='elephant')dm(1)(s);for(const a of s.atks)if(a.spl)a.spl.r*=.85}
       if(th==='volcano')for(const a of s.atks){if('BF'.includes(a.dt)&&a.dmg)a.dmg+=1;if(a.spl&&'BF'.includes(a.spl.dt))a.spl.dmg+=1}
     }
+    for(const t of this.towers)if(t.type==='tesla'){const f=t.own.atks[1];t.links=this.towers.filter(q=>q!==t&&q.type==='tesla'&&Math.hypot(q.x-t.x,q.y-t.y)<=f.link).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)).slice(0,f.n)}
     for(const t of this.towers){const s=t.s=t.own;const au={};
       for(const q of this.towers){if(q===t)continue;const o=q.own,dist=Math.hypot(q.x-t.x,q.y-t.y);const src=[o.aura&&(!o.aura.cat||o.aura.cat===this.def(t.type).cat)?o.aura:null,o.brew];
         for(let i=0;i<2;i++){const A=src[i];if(!A||dist>o.range)continue;const key=q.type+i;const b=au[key]??={};for(const k in A)if(typeof A[k]==='number')b[k]=Math.max(b[k]||0,A[k])}
@@ -348,7 +357,7 @@ class Game{
       if(t.evo)mul*=1+t.deg/100;if(s.grow)mul*=1+(t.grown||0)*.02;t.baseMul=mul;if(s.hunt)mul*=1+(t.kills||0)*.015;
       s.dmgMul=mul;s.rateUp=rate;s.aur={rate,rng,dmg,pc,air,cam,al};
       if(s.range<5000)s.range*=1+rng;if(cam)s.camo=true;if(al)s.allType=true;if(t.type==='bear'&&inc)s.incMul*=1+inc;
-      for(const a of s.atks){a.cd/=1+rate;if(a.dmg)a.dmg+=dmg;a.air+=air;a.pc+=pc;if(a.spl){a.spl.dmg+=dmg;a.spl.air=(a.spl.air||0)+air;a.spl.pc+=pc*2}if(a.len)a.len*=1+rng;if(a.boom)a.boom={...a.boom,dmg:a.boom.dmg+dmg}}
+      for(const a of s.atks){a.cd/=1+rate;if(a.dmg)a.dmg+=dmg;a.air+=air;a.pc+=pc;if(a.spl){a.spl.dmg+=dmg;a.spl.air=(a.spl.air||0)+air;a.spl.pc+=pc*2}if(a.len)a.len*=1+rng;if(a.boom)a.boom={...a.boom,dmg:a.boom.dmg+dmg};if(a.nova)a.nova={...a.nova,dmg:a.nova.dmg+dmg*2}}
       t.los=s.los&&!s.perch;
       // 덫·소환수가 쓸 길 위 지점
       if(s.atks.some(a=>a.k==='trap'||a.k==='walker')){t.tp=[];this.geo.paths.forEach((p,pi)=>{for(let i=0;i<p.n;i+=3){if((p.x[i]-t.x)**2+(p.y[i]-t.y)**2<s.range**2){const d=i*STEP;if(!this.geo.tun.some(z=>z[0]===pi&&d>z[1]&&d<z[2]))t.tp.push([p.x[i],p.y[i],d,pi])}}});if(s.smart)t.tp.sort((a,b)=>b[2]-a[2])}
@@ -371,6 +380,7 @@ class Game{
     if(s.wrath){k*=1+s.wrath*(t.wr||0);t.wr=Math.max(0,(t.wr||0)-dt*.12)}
     const cdk=this.has('cd')?.9:1;for(const a of s.abs)if(t.abT[a.id]>0)t.abT[a.id]-=dt/cdk;
     if(s.slowField||s.noRegrow||s.reveal||s.fieldVul){const L=this.query(t.x,t.y,s.range,TMP);for(const e of L){if(s.noRegrow)e.noRe=true;if(s.reveal)e.seen=.2;if(s.fieldVul){e.vul=Math.max(e.vul,s.fieldVul);e.vT=Math.max(e.vT,.2)}if(s.slowField){if(!e.air)e.sm=Math.min(e.sm,s.slowField);else if(s.slowAir&&!e.b.tough)e.sm=Math.min(e.sm,s.slowAir)}}}
+    const Q=RUN2[t.type];if(Q)k*=Q.call(this,t,s,dt,k);
     t.orb+=k*4;t.pl+=k*.9*(Math.min(1.5,1));t.beam=0;
     if(!this.en.length){for(let i=0;i<s.atks.length;i++)if((t.cd[i]||0)>0)t.cd[i]-=k;return}
     for(let i=0;i<s.atks.length;i++){const a=s.atks[i];let c=(t.cd[i]||0)-k;let g=0;while(c<=0&&g++<6){if(this.fire(t,s,a,i)){c+=a.cd;if(s.wrath&&i===0)t.wr=Math.min(1,(t.wr||0)+.08)}else{c=.04;break}}t.cd[i]=c}
@@ -412,7 +422,7 @@ class Game{
       case'shrink':{const L=this.query(t.x,t.y,s.range,[]).filter(e=>this.sees(s,e)&&e.k!=='red'&&!e.b.boss);const S=L.filter(e=>!e.air).sort((p,q)=>RANKS[q.k]-RANKS[p.k]).slice(0,a.n);if(a.air){const A=L.filter(e=>e.air&&!e.b.tough).sort((p,q)=>RANKS[q.k]-RANKS[p.k])[0];if(A)S.push(A)}if(!S.length)return false;
         for(const e of S){const nk=e.air?DOWN[e.k]:'red';const c=this.mk(nk,e.p,e.d,{cv:e.cv});c.top=nk;e.dead=true;t.dmg+=e.hp;t.pops++;const w=(this.weight(e.k)-this.weight(nk))*this.cpp*e.cv;this.cash+=w;this.earned+=w;this.emit('poof',e.x,e.y)}return true}
     }
-    return true;
+    const F=FIRE2[a.k];return F?F.call(this,t,s,a,idx,face):true;
   }
   predict(e,T){if(e.fr>0||e.st>0)return[e.x,e.y];const v=BASE_SPEED*this.D.sp*e.b.sp*e.sl*e.sm;const P=this.geo.paths[e.p];const i=clamp(Math.round((e.d+v*T)/STEP),0,P.n-1);if(Math.hypot(P.x[i]-e.x,P.y[i]-e.y)>v*T*1.3+30)return[e.x,e.y];return[P.x[i],P.y[i]]}
 
@@ -437,9 +447,10 @@ class Game{
   }
   // ── 저장 ──
   save(){return{v:1,mapId:this.mapId,theme:this.theme,diff:this.diff,hero:this.hero,daily:this.daily,round:this.round,cash:Math.floor(this.cash),lives:this.lives,free:this.free,pops:this.pops,airPops:this.airPops,leaks:this.leaks,shield:this.shield,revive:this.revive,earned:this.earned,stat:this.stat,combos:[...this.combosOn],types:[...this.typesUsed],rocks:this.rocks,firstBuy:this.firstBuy,
-    towers:this.towers.map(t=>({type:t.type,x:t.x,y:t.y,up:t.up,spent:t.spent,dmg:Math.round(t.dmg),pops:t.pops,mode:t.mode,lv:t.lv,xp:t.xp,evo:t.evo,deg:t.deg,aim:t.aim,bank:t.bank,made:t.made,kills:t.kills,grown:t.grown}))}}
+    towers:this.towers.map(t=>({type:t.type,x:t.x,y:t.y,up:t.up,spent:t.spent,dmg:Math.round(t.dmg),pops:t.pops,mode:t.mode,lv:t.lv,xp:t.xp,evo:t.evo,deg:t.deg,aim:t.aim,bank:t.bank,made:t.made,kills:t.kills,grown:t.grown,kn:t.kn}))}}
   static load(o,opt){const g=new Game({...opt,mapId:o.mapId,theme:o.theme,diff:o.diff,hero:o.hero,daily:o.daily});Object.assign(g,{round:o.round,cash:o.cash,lives:o.lives,free:o.free,pops:o.pops,airPops:o.airPops,leaks:o.leaks,shield:o.shield,revive:o.revive,earned:o.earned,stat:o.stat,rocks:o.rocks});g.combosOn=new Set(o.combos);
     for(const q of o.towers){const t=g.buy(q.type,q.x,q.y,true);Object.assign(t,q,{aim:q.aim||t.aim})}
     g.typesUsed=new Set(o.types);g.firstBuy=o.firstBuy;g.ev=[];g.dirty=true;g.recompute();return g}
 }
+const a0=q=>q.a.pull&&q.wd!==undefined;
 const TMP=[],TMP2=[],RAIN1=['rainbow'],SHARD={air:0,cer:0,fx:null,spl:null};
