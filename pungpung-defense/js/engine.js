@@ -72,7 +72,7 @@ class Game{
     }
     this.moveEnemies(dt);this.buildGrid();
     for(let i=0;i<this.towers.length;i++)this.runTower(this.towers[i],dt);
-    this.moveProj(dt);this.runTraps(dt);this.runWalkers(dt);
+    this.runZones(dt);this.moveProj(dt);this.runTraps(dt);this.runWalkers(dt);
     for(const r of this.rains){r.t-=dt;r.tick-=dt;if(r.tick<=0){r.tick=.5;for(const e of [...this.en])if(!e.dead)this.hit(e,r.dps*.5,'N',r.src,null)}}
     if(this.rains.length)this.rains=this.rains.filter(r=>r.t>0);
     this.sweep();
@@ -264,7 +264,7 @@ class Game{
     const need=TIER_MASTERY[i];if((this.mastery[t.type]??99)<need)return 'mastery'+need;
     if(i===4&&this.towers.some(q=>q!==t&&q.type===t.type&&!q.evo&&q.up[p]===5))return 'one';return 'ok'}
   upgrade(t,p,freeBuy){if(this.canPath(t,p)!=='ok')return false;const c=this.upCost(t,p);if(!freeBuy&&this.cash<c)return false;if(!freeBuy)this.cash-=c;t.up[p]++;t.spent+=c;if(t.up[p]===5){this.stat.t5++;const L=TW[t.type].paths[p][1][4];if(t.type==='goblin'&&p===2)this.lives+=50}
-    this.dirty=true;this.recompute();this.emit('upgrade',t.x,t.y,{tier:t.up[p]});return true}
+    this.dirty=true;this.recompute();this.emit('morph',t.x,t.y,{t,p,tier:t.up[p],from:t.up.map((v,i)=>i===p?v-1:v)});return true}
   evoInfo(t){if(t.hero||t.evo)return null;const my=t.up.indexOf(5);if(my<0)return null;const mate=this.towers.find(q=>q!==t&&q.type===t.type&&!q.evo&&q.up.includes(5)&&q.up.indexOf(5)!==my);
     const cost=Math.round(EVO_COST(t.type)*this.D.cost*(this.has('evo')?.8:1)/50)*50;return{mate,cost,dup:this.towers.some(q=>q.type===t.type&&q.evo),mastery:(this.mastery[t.type]??99)>=EVO_MASTERY,def:TW[t.type].evo}}
   evolve(t){const i=this.evoInfo(t);if(!i||!i.mate||i.dup||!i.mastery||this.cash<i.cost)return false;this.cash-=i.cost;const all=this.towers.filter(q=>q.type===t.type);
@@ -381,6 +381,7 @@ class Game{
     const cdk=this.has('cd')?.9:1;for(const a of s.abs)if(t.abT[a.id]>0)t.abT[a.id]-=dt/cdk;
     if(s.slowField||s.noRegrow||s.reveal||s.fieldVul){const L=this.query(t.x,t.y,s.range,TMP);for(const e of L){if(s.noRegrow)e.noRe=true;if(s.reveal)e.seen=.2;if(s.fieldVul){e.vul=Math.max(e.vul,s.fieldVul);e.vT=Math.max(e.vT,.2)}if(s.slowField){if(!e.air)e.sm=Math.min(e.sm,s.slowField);else if(s.slowAir&&!e.b.tough)e.sm=Math.min(e.sm,s.slowAir)}}}
     const Q=RUN2[t.type];if(Q)k*=Q.call(this,t,s,dt,k);
+    k*=this.runSig(t,s,k);
     t.orb+=k*4;t.pl+=k*.9*(Math.min(1.5,1));t.beam=0;
     if(!this.en.length){for(let i=0;i<s.atks.length;i++)if((t.cd[i]||0)>0)t.cd[i]-=k;return}
     for(let i=0;i<s.atks.length;i++){const a=s.atks[i];let c=(t.cd[i]||0)-k;let g=0;while(c<=0&&g++<6){if(this.fire(t,s,a,i)){c+=a.cd;if(s.wrath&&i===0)t.wr=Math.min(1,(t.wr||0)+.08)}else{c=.04;break}}t.cd[i]=c}

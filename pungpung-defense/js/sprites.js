@@ -121,10 +121,11 @@ const HEADW={squirrel:19,rabbit:18,mole:18,hedgehog:15,penguin:17,spider:18,owl:
 // 자기 몸에 단계 표현이 들어 있는 타워
 const RIG=new Set(['wizard','vampire','tesla','golem','clock','core','drone','glitch','tank','missile','radio','mudang','seal','doll','ufo','hole','sat','drake']);
 // 타워 한 기를 (0,0) 중심, 대략 100×100 크기로 그린다
+let FORMING=false;
 function drawTower(c,type,up=[0,0,0],evo=false,lv=1){
   const q=P(c);const hero=!!HEROES[type];const T=hero?0:Math.max(...up);const pi=hero?0:up.indexOf(T);const L=hero?null:LOOK[type][pi];
   c.save();c.lineJoin='round';
-  if(evo){const g=c.createRadialGradient(0,0,10,0,0,62);g.addColorStop(0,'rgba(255,232,140,.95)');g.addColorStop(.6,'rgba(255,196,60,.45)');g.addColorStop(1,'rgba(255,180,40,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,62,0,T2);c.fill();for(let i=0;i<12;i++){c.save();c.rotate(i/12*T2);q.p('M-4,-46 L0,-62 L4,-46Z','#ffd65a',0);c.restore()}for(const s of[-1,1])q.p(`M${s*10},4 Q${s*44},-34 ${s*58},-14 Q${s*52},-6 ${s*54},4 Q${s*44},6 ${s*42},16 Q${s*28},14 ${s*12},20Z`,'#fff3c4')}
+  if(FORMING){}else if(evo){const g=c.createRadialGradient(0,0,10,0,0,62);g.addColorStop(0,'rgba(255,232,140,.95)');g.addColorStop(.6,'rgba(255,196,60,.45)');g.addColorStop(1,'rgba(255,180,40,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,62,0,T2);c.fill();for(let i=0;i<12;i++){c.save();c.rotate(i/12*T2);q.p('M-4,-46 L0,-62 L4,-46Z','#ffd65a',0);c.restore()}for(const s of[-1,1])q.p(`M${s*10},4 Q${s*44},-34 ${s*58},-14 Q${s*52},-6 ${s*54},4 Q${s*44},6 ${s*42},16 Q${s*28},14 ${s*12},20Z`,'#fff3c4')}
   else if(T>=5||(hero&&lv>=20)){const g=c.createRadialGradient(0,2,8,0,2,56);const k=hero?HEROES[type].c:L[1];g.addColorStop(0,shade(k,.55));g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.beginPath();c.arc(0,2,56,0,T2);c.fill()}
   if(T>=4&&!RIG.has(type)&&type!=='turtle'&&type!=='jangseung')q.p('M-15,2 Q-36,22 -30,42 Q0,34 30,42 Q36,22 15,2Z',shade(L[1],-.12));
   if(T>=2&&type==='jangseung')q.p('M-24,40 Q0,30 24,40 Q26,46 0,47 Q-26,46 -24,40Z',L[1]);
@@ -144,7 +145,7 @@ function drawTower(c,type,up=[0,0,0],evo=false,lv=1){
   c.restore();
 }
 const sprCache=new Map();
-function towerSprite(type,up,evo,lv,px){ // 정사각형 캔버스로 캐시
+let towerSprite=function(type,up,evo,lv,px){ // 정사각형 캔버스로 캐시
   const T=up?up.join(''):'';const key=type+T+(evo?'E':'')+(lv>=20?'M':'')+px;let s=sprCache.get(key);if(s)return s;
   s=document.createElement('canvas');s.width=s.height=px;const c=s.getContext('2d');c.translate(px/2,px/2+px*.04);c.scale(px/132,px/132);drawTower(c,type,up,evo,lv);
   if(sprCache.size>420)sprCache.clear();sprCache.set(key,s);return s;
