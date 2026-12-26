@@ -176,7 +176,7 @@ class Game{
     if(e.air){this.airPops++;if(e.k==='dragon')this.stat.dragon++;if(e.b.boss){this.stat.boss++;this.emit('bossdie',e.x,e.y)}
       for(const q of this.towers)if(q.s.hunt&&(q.kills||0)<40){q.kills=(q.kills||0)+1;q.s.dmgMul=(1+(q.kills)*.015)*(q.baseMul||1)}
       this.emit('airpop',e.x,e.y,{r:e.r,c:e.b.c})}
-    else this.emit('pop',e.x,e.y,{c:e.b.c,k:e.k});
+    else this.emit('pop',e.x,e.y,{c:e.b.c,b:e.k});
     if(e.shard&&e.fr>0){const s=e.shard;for(let i=0;i<3;i++){const g=this.rng()*6.28;this.pushProj({x:e.x,y:e.y,vx:Math.cos(g)*420,vy:Math.sin(g)*420,l:.28,pc:2,a:SHARD,t:s,dmg:1+((s.s.atks[0]&&s.s.atks[0].dmg)||1)/3,dt:'N',v:'icebit',r:6})}}
     let ch=e.b.ch;if(e.k==='ceramic'&&this.superC)ch=RAIN1;const n=ch.length;if(!n)return;
     for(let i=0;i<n;i++){
@@ -392,13 +392,13 @@ class Game{
     switch(a.k){
       case'proj':case'boom':case'radial':case'lob':{
         const e=this.target(t,s,s.range,a.k!=='proj');if(!e)return false;face(e);
-        if(a.k==='radial'){const o=this.time*1.7;for(let i=0;i<a.n;i++){const g=o+i/a.n*6.283;this.pushProj({x:t.x,y:t.y,vx:Math.cos(g)*a.sp,vy:Math.sin(g)*a.sp,l:s.range*1.15/a.sp,pc:a.pc,a,t,dmg:a.dmg,dt:a.dt,v:a.v,r:a.r})}this.emit('shoot',t.x,t.y,{v:a.v});return true}
-        if(a.k==='lob'){const D=Math.hypot(e.x-t.x,e.y-t.y),T=D/a.sp+.12;const[x,y]=this.predict(e,T);this.pushProj({k:2,x:t.x,y:t.y,sx:t.x,sy:t.y,tx:x,ty:y,T,a,t,v:a.v,r:9});this.emit('shoot',t.x,t.y,{v:a.v});return true}
+        if(a.k==='radial'){const o=this.time*1.7;for(let i=0;i<a.n;i++){const g=o+i/a.n*6.283;this.pushProj({x:t.x,y:t.y,vx:Math.cos(g)*a.sp,vy:Math.sin(g)*a.sp,l:s.range*1.15/a.sp,pc:a.pc,a,t,dmg:a.dmg,dt:a.dt,v:a.v,r:a.r})}this.emit('shoot',t.x,t.y,{v:a.v,g:t.ang});return true}
+        if(a.k==='lob'){const D=Math.hypot(e.x-t.x,e.y-t.y),T=D/a.sp+.12;const[x,y]=this.predict(e,T);this.pushProj({k:2,x:t.x,y:t.y,sx:t.x,sy:t.y,tx:x,ty:y,T,a,t,v:a.v,r:9});this.emit('shoot',t.x,t.y,{v:a.v,g:t.ang});return true}
         const D=Math.hypot(e.x-t.x,e.y-t.y);
-        if(a.k==='boom'){for(let i=0;i<a.n;i++){const g=t.ang+(i-(a.n-1)/2)*.5;const L=clamp(D*1.15,s.range*.6,s.range*1.1);this.pushProj({k:1,x:t.x,y:t.y,ox:t.x,oy:t.y,cx:Math.cos(g),cy:Math.sin(g),L,side:i%2?-1:1,T:a.T,pc:a.pc,a,t,dmg:a.dmg,dt:a.dt,v:a.v,r:a.r})}this.emit('shoot',t.x,t.y,{v:a.v});return true}
+        if(a.k==='boom'){for(let i=0;i<a.n;i++){const g=t.ang+(i-(a.n-1)/2)*.5;const L=clamp(D*1.15,s.range*.6,s.range*1.1);this.pushProj({k:1,x:t.x,y:t.y,ox:t.x,oy:t.y,cx:Math.cos(g),cy:Math.sin(g),L,side:i%2?-1:1,T:a.T,pc:a.pc,a,t,dmg:a.dmg,dt:a.dt,v:a.v,r:a.r})}this.emit('shoot',t.x,t.y,{v:a.v,g:t.ang});return true}
         const[x,y]=this.predict(e,D/a.sp);const g=Math.atan2(y-t.y,x-t.x);
         for(let i=0;i<a.n;i++){const q=g+(a.n>1?(i/(a.n-1)-.5)*a.spr*(a.n>2?2:1):0);this.pushProj({x:t.x+Math.cos(q)*10,y:t.y+Math.sin(q)*10,vx:Math.cos(q)*a.sp,vy:Math.sin(q)*a.sp,l:a.life||s.range*1.3/a.sp,pc:a.pc,a,t,dmg:a.dmg,dt:a.dt,v:a.v,r:a.r,home:a.home,block:t.los})}
-        this.emit('shoot',t.x,t.y,{v:a.v});return true}
+        this.emit('shoot',t.x,t.y,{v:a.v,g:t.ang});return true}
       case'pulse':case'claw':{
         const L=this.query(t.x,t.y,s.range,[]);const V=L.filter(e=>this.sees(s,e));if(!V.length)return false;
         if(V.length>a.pc||a.k==='claw')V.sort(t.mode==='strong'?(p,q)=>RANKS[q.k]-RANKS[p.k]||q.d-p.d:(p,q)=>q.d-p.d);

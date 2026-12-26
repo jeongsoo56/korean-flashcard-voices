@@ -6,8 +6,9 @@
 <meta name="claude:search" content="한국 민화풍 동물들이 풍선을 터뜨리는 모바일 타워 디펜스 게임. 맵 100곳, 테마 8가지, 판타지·기계·AI·현대전·주술·우주까지 타워 36종과 모습이 바뀌는 강화 540개, 전설 진화, 영웅, 조합 도감, 지식 나무가 있다. 밝은 만화 그림체의 캔버스 게임. 풍선 타워 디펜스, 벌룬 TD, balloon tower defense.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#5bb9e4">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/skin.css">
 </head>
 <body>
 <div id="app">
@@ -18,13 +19,13 @@
   </section>
   <section id="game" class="screen" hidden>
     <div id="hud"><span class="st" id="h-l" title="목숨"></span><span class="st" id="h-c" title="엽전"></span><span class="st" id="h-r" title="라운드"></span><button id="b-menu" class="ib" aria-label="일시정지 메뉴"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button></div>
-    <div id="field"><canvas id="cv"></canvas><div id="abil"></div><div id="next"></div><div id="hint" hidden></div><div id="conf" hidden><button id="c-no" class="btn red" aria-label="배치 취소">취소</button><button id="c-ok" class="btn green">여기에 배치</button></div>
+    <div id="field"><div id="stage"><canvas id="bg"></canvas><div id="sky"></div><canvas id="cv"></canvas><canvas id="gl"></canvas></div><div id="flash"></div><div id="combo"><b></b><span></span></div><div id="abil"></div><div id="next"></div><div id="hint" hidden></div><div id="conf" hidden><button id="c-no" class="btn red" aria-label="배치 취소">취소</button><button id="c-ok" class="btn green">여기에 배치</button></div>
       <div id="go"><button id="b-speed" aria-label="속도 바꾸기"></button><button id="b-go" aria-label="라운드 시작"></button></div><div id="hurt"></div></div>
     <div id="dock"><div id="worlds"></div><div id="shop"></div><div id="panel" hidden></div></div>
   </section>
-  <div id="banner"></div><div id="toasts" role="status"></div><div id="modal" hidden></div>
+  <div id="wave"></div><div id="cine"></div><div id="banner"></div><div id="toasts" role="status"></div><div id="modal" hidden></div>
 </div>
 <noscript>이 게임은 자바스크립트가 필요합니다.</noscript>
-<script src="js/data.js"></script><script src="js/towers.js"></script><script src="js/towers2.js"></script><script src="js/meta.js"></script><script src="js/maps.js"></script><script src="js/engine.js"></script><script src="js/worlds.js"></script><script src="js/morph.js"></script><script src="js/sprites.js"></script><script src="js/mapdraw.js"></script><script src="js/audio.js"></script><script src="js/render.js"></script><script src="js/sprites2.js"></script><script src="js/morphart.js"></script><script src="js/ui.js"></script>
+<script src="js/data.js"></script><script src="js/towers.js"></script><script src="js/towers2.js"></script><script src="js/meta.js"></script><script src="js/maps.js"></script><script src="js/engine.js"></script><script src="js/worlds.js"></script><script src="js/morph.js"></script><script src="js/sprites.js"></script><script src="js/gfx.js"></script><script src="js/mapdraw.js"></script><script src="js/audio.js"></script><script src="js/render.js"></script><script src="js/sprites2.js"></script><script src="js/morphart.js"></script><script src="js/juice.js"></script><script src="js/ui.js"></script>
 </body>
 </html>
