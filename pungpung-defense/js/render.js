@@ -36,7 +36,7 @@ class View{
         case'bskill':this.text(this.W/2,this.H*.3,e.n,30,'#ff8a7a',1.6);SND.play('boss');break;
         case'boss':UI.bossIntro(e.n);this.shake=10;SND.play('boss');break;case'bossdie':this.shake=20;this.punch(.09);this.slow(.18,1);for(let i=0;i<5;i++)FX.ring(x,y,90+i*60,i%2?'#ffd24a':'#fff',.8,i*.12);FX.confetti(x,y,90,560);this.add({k:'flash',c:'#fff'});vib([40,40,90]);this.text(x,y,'격파!',40,'#ffe06a',2);SND.play('win');break;
         case'ability':this.shake=5;this.add({k:'flash',l:.35,m:.35,c:e.a.k==='freeze'&&!e.a.roar?'#bfeaff':e.a.k==='haste'?'#ffe9a0':'#fff'});SND.play('ability');break;
-        case'poof':this.add({k:'pop',x,y,l:.3,m:.3,c:'#c9a4f0',r:0});break;case'sell':SND.play('sell');break;case'start':SND.play('start');break;case'end':SND.play('end');UI.roundEnd(e);UI.roundFx(e);break;case'revive':UI.toast('기사회생! 목숨 25로 부활했습니다');SND.play('big');break;
+        case'poof':this.add({k:'pop',x,y,l:.3,m:.3,c:'#c9a4f0',r:0});break;case'sell':SND.play('sell');break;case'start':SND.play('start');UI.roundStart();break;case'end':SND.play('end');UI.roundEnd(e);UI.roundFx(e);break;case'revive':UI.toast('기사회생! 목숨 25로 부활했습니다');SND.play('big');break;
         default:this.consume2(e,x,y);
       }}ev.length=0}
   text(x,y,t,sz,c,l){this.add({k:'text',x,y,t:String(t),sz,c,l,m:l})}

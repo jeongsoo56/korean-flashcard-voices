@@ -4,7 +4,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const cloneAtk=a=>{const o={...a};if(a.fx)o.fx={...a.fx};if(a.spl){o.spl={...a.spl};if(a.spl.fx)o.spl.fx={...a.spl.fx}}if(a.crit)o.crit={...a.crit};if(a.frag)o.frag={...a.frag};return o};
 const RANKS={};Object.keys(BL).forEach((k,i)=>RANKS[k]=i);
 const REGROW=['red','blue','green','yellow','pink'];
-const BOSS_HP={easy:7000,normal:24000,hard:70000,hell:230000};
+const BOSS_HP={easy:4200,normal:15000,hard:44000,hell:150000};
 const EVO_COST=id=>Math.round((TW[id].paths.reduce((a,p)=>a+p[1][4][1],0)/3*.8+12000)/500)*500;
 const DOWN={dragon:'fort',fort:'shark',shark:'whale',whale:'ceramic',ghost:'ceramic'};
 const SPOT={rate:['바람 명당','공격 속도 +18%'],range:['전망 명당','사거리 +20%'],dmg:['기운 명당','피해 +1과 +12%'],gold:['재물 명당','라운드 수입 +45']};
@@ -32,17 +32,17 @@ class Game{
   roundGroups(r){
     const rng=mulberry(hashStr(this.map.name+this.theme)+r*7919);
     let gs=applyTheme(getRound(r,rng),r,this.theme,rng);
-    const m=(1+(this.D.cnt-1)*Math.min(1,r/22))*(1+Math.max(0,r-20)*.008);for(const g of gs)if(!BL[g.k].air||g.n>=6)g.n=Math.round(g.n*(BL[g.k].air?1+(m-1)*.5:m));
+    const m=(1+(this.D.cnt-1)*Math.min(1,(r+1)/24))*(1+Math.max(0,r-20)*.008);for(const g of gs)if(!BL[g.k].air||g.n>=6)g.n=Math.round(g.n*(BL[g.k].air?1+(m-1)*.5:m));
     if(this.map.boss&&r===this.lastRound) gs.push({k:this.map.boss,n:1,dur:1,at:3,camo:false,re:false,fo:false});
     return gs;
   }
   startRound(){
     if(this.state!=='idle')return false;
-    this.round++;this.state='wave';this.dirty=true;this.wt=0;this.rTime=0;
+    this.round++;this.state='wave';this.tail=0;this.dirty=true;this.wt=0;this.rTime=0;
     const gs=this.roundGroups(this.round);this.queue=[];let L=0;this.superC=this.round>=48;
     for(const g of gs){for(let i=0;i<g.n;i++)this.queue.push({t:g.at+(g.n>1?g.dur*i/(g.n-1):0),g});L+=g.n*this.weight(g.k)}
     this.queue.sort((a,b)=>a.t-b.t);this.qi=0;
-    let c=roundCash(this.round)*(this.theme==='fest'?1.6:1)*(this.has('cash')?1.06:1);
+    let c=roundCash(this.round)*(this.theme==='fest'?1.6:1)*(this.has('cash')?1.06:1)*(this.D.inc||1);
     this.cpp=c*.62/L;this.endBonus=c*.38;
     if(this.map.alt)this.altPath=(this.round-1)%this.geo.paths.length;
     this.pathTick=0;this.emit('start',0,0,{r:this.round});return true;
@@ -76,11 +76,14 @@ class Game{
     for(const r of this.rains){r.t-=dt;r.tick-=dt;if(r.tick<=0){r.tick=.5;for(const e of [...this.en])if(!e.dead)this.hit(e,r.dps*.5,'N',r.src,null)}}
     if(this.rains.length)this.rains=this.rains.filter(r=>r.t>0);
     this.sweep();
-    if(this.state==='wave'&&this.qi>=this.queue.length&&!this.en.length)this.endRound();
+    if(this.state==='wave'&&this.qi>=this.queue.length){if(!this.en.length)this.endRound();
+      // 쉴 틈 없는 진행: 남은 풍선이 있어도 시간이 되면 다음 라운드가 겹쳐 온다
+      else if(this.live&&(this.free||this.round<this.lastRound)&&(this.tail+=dt)>=this.D.gap&&this.en.length<320){this.endRound(true);this.startRound()}}
+    else if(this.live&&this.state==='idle'&&(this.nextIn-=dt)<=0)this.startRound();
   }
   sweep(){let j=0;for(let i=0;i<this.en.length;i++){const e=this.en[i];if(!e.dead)this.en[j++]=e}this.en.length=j}
-  endRound(){
-    this.state='idle';let c=this.endBonus;const r=this.round;
+  endRound(over){
+    this.state='idle';this.nextIn=1.6;let c=this.endBonus;const r=this.round;
     for(const t of this.towers){const s=t.s;let inc=(s.inc||0)*(s.incMul||1);if(t.type==='magpie')inc+=25;
       if(s.bank){const cap=s.bank.cap;t.bank=Math.min(cap,(t.bank||0)*(1+s.bank.rate)+inc);inc=0}
       if(inc>0){c+=inc;t.made=(t.made||0)+inc;this.emit('coin',t.x,t.y,{v:Math.round(inc)})}
@@ -88,8 +91,8 @@ class Game{
       if(s.grow&&(t.grown||0)<30){t.grown=(t.grown||0)+1;this.dirty=true}
       if(t.hero)this.heroXp(t,40+r*6);
     }
-    this.cash+=c;this.earned+=c;this.traps=this.traps.filter(t=>t.life>40);this.walk.length=0;
-    this.emit('end',0,0,{c:Math.round(c)});
+    this.cash+=c;this.earned+=c;if(!over){this.traps=this.traps.filter(t=>t.life>40);this.walk.length=0}
+    this.emit('end',0,0,{c:Math.round(c),r,over:!!over});
     if(r>=this.lastRound&&!this.free)this.state='won';
   }
   heroXp(t,x){t.xp=(t.xp||0)+x;while(t.lv<20&&t.xp>=60+t.lv*28){t.xp-=60+t.lv*28;t.lv++;this.dirty=true;this.emit('levelup',t.x,t.y,{lv:t.lv})}}
