@@ -7,6 +7,7 @@ const REGROW=['red','blue','green','yellow','pink'];
 const BOSS_HP={easy:4200,normal:15000,hard:44000,hell:150000};
 const EVO_COST=id=>Math.round((TW[id].paths.reduce((a,p)=>a+p[1][4][1],0)/3*.8+12000)/500)*500;
 const DOWN={dragon:'fort',fort:'shark',shark:'whale',whale:'ceramic',ghost:'ceramic'};
+const MASS=e=>e.b.boss?14:e.b.air?6:e.k==='lead'?3:e.k==='ceramic'?2.4:1;
 const SPOT={rate:['바람 명당','공격 속도 +18%'],range:['전망 명당','사거리 +20%'],dmg:['기운 명당','피해 +1과 +12%'],gold:['재물 명당','라운드 수입 +45']};
 
 class Game{
@@ -38,7 +39,7 @@ class Game{
   }
   startRound(){
     if(this.state!=='idle')return false;
-    this.round++;this.state='wave';this.tail=0;this.dirty=true;this.wt=0;this.rTime=0;
+    this.round++;this.state='wave';this.dirty=true;this.wt=0;this.rTime=0;
     const gs=this.roundGroups(this.round);this.queue=[];let L=0;this.superC=this.round>=48;
     for(const g of gs){for(let i=0;i<g.n;i++)this.queue.push({t:g.at+(g.n>1?g.dur*i/(g.n-1):0),g});L+=g.n*this.weight(g.k)}
     this.queue.sort((a,b)=>a.t-b.t);this.qi=0;
@@ -76,13 +77,12 @@ class Game{
     for(const r of this.rains){r.t-=dt;r.tick-=dt;if(r.tick<=0){r.tick=.5;for(const e of [...this.en])if(!e.dead)this.hit(e,r.dps*.5,'N',r.src,null)}}
     if(this.rains.length)this.rains=this.rains.filter(r=>r.t>0);
     this.sweep();
-    if(this.state==='wave'&&this.qi>=this.queue.length){if(!this.en.length)this.endRound();
-      // 쉴 틈 없는 진행: 남은 풍선이 있어도 시간이 되면 다음 라운드가 겹쳐 온다
-      else if(this.live&&(this.free||this.round<this.lastRound)&&(this.tail+=dt)>=this.D.gap&&this.en.length<320){this.endRound(true);this.startRound()}}
+    // 이번 라운드의 풍선이 모두 잡히거나 빠져나가야 다음 라운드가 온다
+    if(this.state==='wave'){if(this.qi>=this.queue.length&&!this.en.length)this.endRound()}
     else if(this.live&&this.state==='idle'&&(this.nextIn-=dt)<=0)this.startRound();
   }
   sweep(){let j=0;for(let i=0;i<this.en.length;i++){const e=this.en[i];if(!e.dead)this.en[j++]=e}this.en.length=j}
-  endRound(over){
+  endRound(){
     this.state='idle';this.nextIn=1.6;let c=this.endBonus;const r=this.round;
     for(const t of this.towers){const s=t.s;let inc=(s.inc||0)*(s.incMul||1);if(t.type==='magpie')inc+=25;
       if(s.bank){const cap=s.bank.cap;t.bank=Math.min(cap,(t.bank||0)*(1+s.bank.rate)+inc);inc=0}
@@ -91,8 +91,8 @@ class Game{
       if(s.grow&&(t.grown||0)<30){t.grown=(t.grown||0)+1;this.dirty=true}
       if(t.hero)this.heroXp(t,40+r*6);
     }
-    this.cash+=c;this.earned+=c;if(!over){this.traps=this.traps.filter(t=>t.life>40);this.walk.length=0}
-    this.emit('end',0,0,{c:Math.round(c),r,over:!!over});
+    this.cash+=c;this.earned+=c;this.traps=this.traps.filter(t=>t.life>40);this.walk.length=0;
+    this.emit('end',0,0,{c:Math.round(c),r});
     if(r>=this.lastRound&&!this.free)this.state='won';
   }
   heroXp(t,x){t.xp=(t.xp||0)+x;while(t.lv<20&&t.xp>=60+t.lv*28){t.xp-=60+t.lv*28;t.lv++;this.dirty=true;this.emit('levelup',t.x,t.y,{lv:t.lv})}}
@@ -148,7 +148,7 @@ class Game{
   sees(s,e){return !e.camo||e.seen>0||(s&&s.camo)}
   hit(e,dmg,dt,t,a,kids){
     if(e.dead)return false;const s=t&&t.s;
-    if(dt!=='N'&&!(s&&s.allType)&&!e.nim&&e.b.im.includes(dt)&&!(e.k==='ceramic')){if(a&&this.rng()<.15)this.emit('tink',e.x,e.y);return false}
+    if(dt!=='N'&&!(s&&s.allType)&&!e.nim&&e.b.im.includes(dt)&&!(e.k==='ceramic')){if(a&&this.rng()<.15){const[hx,hy]=this.hdir(e,t);this.emit('tink',e.x,e.y,{dx:hx,dy:hy,b:e.k})}return false}
     let d=dmg;if(a){if(e.air)d+=a.air||0;if(e.k==='ceramic')d+=a.cer||0;if(a.camoMul&&e.camo)d*=a.camoMul;if(s&&s.dmgMul)d*=s.dmgMul;
       if(a.crit){a.cc=(a.cc||0)+1;if(a.cc>=a.crit.every){a.cc=0;d*=a.crit.mul;this.emit('crit',e.x,e.y,{v:Math.round(d)})}}
       if(this.critK&&this.rng()<.04){d*=3}
@@ -158,10 +158,15 @@ class Game{
     if(d<=0)return true;
     const dealt=Math.min(d,e.hp);if(t)t.dmg+=dealt;
     const lk=e.lk;if(lk&&!this._sh&&a!==null&&lk.bud>0&&lk.till>this.time){this._sh=true;lk.bud--;const q=Math.max(1,d*lk.sh);for(const o of [...lk.m])if(o!==e&&!o.dead)this.hit(o,q,'N',lk.t,null);this._sh=false;if(e.dead)return true}
-    e.hp-=d;e.flash=.08;
+    e.hp-=d;
+    if(a){const[hx,hy]=this.hdir(e,t),J=Math.min(1,.3+.1*d)/MASS(e);e.hx=hx;e.hy=hy;e.hj=Math.min(1.4,(e.hj||0)+J);if(e.hp>0)this.shove(e,J)}else e.hj=0;
     if(e.hp<=0)this.pop(e,-e.hp,dt,t,a,kids);
     return true;
   }
+  // 힘의 방향: 투사체는 날아온 쪽, 폭발은 한가운데, 나머지는 타워에서 바깥쪽
+  hdir(e,t){let x=1,y=0;const p=this.HP,q=this.HS;if(q){x=e.x-q.x;y=e.y-q.y}else if(p){if(p.vx!==undefined){x=p.vx;y=p.vy}else{x=e.x-p.x;y=e.y-p.y}}else if(t){x=e.x-t.x;y=e.y-t.y}const L=Math.hypot(x,y);return L>.01?[x/L,y/L]:[0,-1]}
+  // 마주 쏘면 뒤로 밀리고, 뒤에서 쏘면 앞으로 밀린다. 한 풍선이 밀리는 총량은 정해져 있다
+  shove(e,J){if(e.b.boss||e.hx===undefined)return;const b=e.pb??40;if(b<=0)return;const P=this.geo.paths[e.p],i=clamp((e.d/STEP)|0,0,P.n-2),tx=P.x[i+1]-P.x[i],ty=P.y[i+1]-P.y[i],L=Math.hypot(tx,ty);if(L<.01||L>20)return;const u=(e.hx*tx+e.hy*ty)/L;let m=u*J*(u<0?8:3);m=clamp(m,-b,b);e.pb=b-Math.abs(m);e.d=clamp(e.d+m,0,P.len-2)}
   applyFx(e,f,t){
     if(e.dead)return;const L=this.ccMul||1,s=t&&t.s,Q=(s&&s.fxMul)||1;
     const canAir=!e.air||(f.air&&!e.b.tough);
@@ -178,8 +183,8 @@ class Game{
     if(t){t.pops++;if(a&&a.gold||(t.type==='raccoon'&&t.s.atks[0]&&t.s.atks[0].gold)){this.cash+=1}}
     if(e.air){this.airPops++;if(e.k==='dragon')this.stat.dragon++;if(e.b.boss){this.stat.boss++;this.emit('bossdie',e.x,e.y)}
       for(const q of this.towers)if(q.s.hunt&&(q.kills||0)<40){q.kills=(q.kills||0)+1;q.s.dmgMul=(1+(q.kills)*.015)*(q.baseMul||1)}
-      this.emit('airpop',e.x,e.y,{r:e.r,c:e.b.c})}
-    else this.emit('pop',e.x,e.y,{c:e.b.c,b:e.k});
+      this.emit('airpop',e.x,e.y,{r:e.r,c:e.b.c,b:e.k,dx:e.hx||0,dy:e.hy||0,j:e.hj||0,fd:e.fd})}
+    else this.emit('pop',e.x,e.y,{c:e.b.c,b:e.k,r:e.r,dx:e.hx||0,dy:e.hy||0,j:Math.min(1.6,(e.hj||0)+over*.05),cm:e.camo,re:e.re});
     if(e.shard&&e.fr>0){const s=e.shard;for(let i=0;i<3;i++){const g=this.rng()*6.28;this.pushProj({x:e.x,y:e.y,vx:Math.cos(g)*420,vy:Math.sin(g)*420,l:.28,pc:2,a:SHARD,t:s,dmg:1+((s.s.atks[0]&&s.s.atks[0].dmg)||1)/3,dt:'N',v:'icebit',r:6})}}
     let ch=e.b.ch;if(e.k==='ceramic'&&this.superC)ch=RAIN1;const n=ch.length;if(!n)return;
     for(let i=0;i<n;i++){
@@ -187,14 +192,16 @@ class Game{
       const c=this.mk(ch[i],e.p,Math.max(0,e.d+off),{camo:e.camo&&(!e.air||e.k==='ghost'),re:e.re||e.k==='ghost'&&true,fo:e.fo&&(BL[ch[i]].air||ch[i]==='ceramic'),top:e.re?(REGROW.includes(e.top)||e.air?ch[i]:ch[i]):ch[i],cv:e.cv});
       if(e.re&&REGROW.includes(ch[i])&&REGROW.includes(e.top))c.top=e.top;
       c.seen=e.seen;if(e.soak){c.sl=e.sl;c.slT=e.slT;c.burn=e.burn;c.bT=e.bT;c.bs=e.bs;c.soak=1;c.vul=e.vul;c.vT=e.vT}
+      if(e.hj){c.hx=e.hx;c.hy=e.hy;c.pb=e.pb;this.shove(c,Math.min(1,e.hj))}c.born=1;c.bj=e.hj||0;
       if(kids)kids.push(c.id);
       if(e.nim)c.nim=1;if(e.rw)c.rw=e.rw;if(e.lk&&i===0&&e.lk.m.length<60){c.lk=e.lk;e.lk.m.push(c)}
       if(over>0&&!e.air&&!c.air)this.hit(c,over,dt,t,null,kids);
     }
   }
   splash(x,y,sp,t,ex){
-    const list=this.query(x,y,sp.r,[]);let pc=sp.pc;const s=t&&t.s;
+    const list=this.query(x,y,sp.r,[]);let pc=sp.pc;const s=t&&t.s,H0=this.HS;this.HS={x,y};
     for(const e of list){if(pc<=0)break;if(!this.sees(s,e)&&e!==ex)continue;pc--;this.hit(e,sp.dmg,sp.dt,t,sp)}
+    this.HS=H0;
     this.emit('boom',x,y,{r:sp.r,v:sp.dt});
   }
   frag(x,y,f,t,ex){const o=this.rng()*6;for(let i=0;i<f.n;i++){const g=o+i/f.n*6.283;const sp=f.spl?230:480;this.pushProj({x,y,vx:Math.cos(g)*sp,vy:Math.sin(g)*sp,l:f.spl?.24:.26,pc:f.pc,a:f,t,dmg:f.dmg,dt:f.dt,v:f.spl?'minib':'spine',r:6,ex:!!f.spl})}}
@@ -221,7 +228,7 @@ class Game{
             for(let q=0;q<c.length;q++){const e=c[q];if(e.dead)continue;const dx=e.x-p.x,dy=e.y-p.y,R=p.r+e.r;if(dx*dx+dy*dy>R*R||p.h.includes(e.id)||!this.sees(p.t.s,e))continue;
               p.h.push(e.id);
               if(p.ex){this.splash(p.x,p.y,p.a.spl,p.t,e);alive=false;break}
-              const ok=this.hit(e,p.dmg,p.dt,p.t,p.a,p.h);
+              this.HP=p;const ok=this.hit(e,p.dmg,p.dt,p.t,p.a,p.h);this.HP=null;
               if(p.a.spl&&!p.a.lob)this.splash(p.x,p.y,p.a.spl,p.t,e);
               if(!ok&&p.r<14){alive=false;break}
               if(--p.pc<=0){alive=false;break}

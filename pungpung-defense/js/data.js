@@ -142,10 +142,10 @@ function getRound(r, rng){
 const roundCash = r => Math.round(r<=80 ? 125+15*r+.26*r*r : (125+1200+1664)*Math.pow(.97,r-80));
 
 const DIFFS = {
-  easy:  {n:'쉬움',   rounds:30, lives:100, cost:.95,cash:650, hp:2.4, cnt:3.3, sp:1.2, inc:0.62, gap:4,  xp:1,   gem:10, c:'#3f9d5a'},
-  normal:{n:'보통',   rounds:45, lives:80,  cost:1.03,cash:650,hp:2.7, cnt:3.2, sp:1.2, inc:0.66, gap:4.5,  xp:1.5, gem:20, c:'#2f7fc0'},
-  hard:  {n:'어려움', rounds:60, lives:50,  cost:1.1, cash:650,hp:2.7, cnt:3, sp:1.2, inc:0.7, gap:4,  xp:2.2, gem:35, c:'#c9702a'},
-  hell:  {n:'지옥',   rounds:80, lives:1,   cost:1.15,cash:650,hp:2.5, cnt:2.6, sp:1.12, inc:0.72, gap:4,  xp:3.5, gem:70, c:'#b32a35'},
+  easy:  {n:'쉬움',   rounds:30, lives:100, cost:.95,cash:650, hp:2.4, cnt:3.3, sp:1.2, inc:.7,  xp:1,   gem:10, c:'#3f9d5a'},
+  normal:{n:'보통',   rounds:45, lives:80,  cost:1.03,cash:650,hp:2.7, cnt:3.2, sp:1.2, inc:.7,  xp:1.5, gem:20, c:'#2f7fc0'},
+  hard:  {n:'어려움', rounds:60, lives:50,  cost:1.1, cash:650,hp:2.7, cnt:3, sp:1.2, inc:0.7,  xp:2.2, gem:35, c:'#c9702a'},
+  hell:  {n:'지옥',   rounds:80, lives:1,   cost:1.15,cash:650,hp:2.5, cnt:2.6, sp:1.12, inc:0.72,  xp:3.5, gem:70, c:'#b32a35'},
 };
 const DIFF_IDS = Object.keys(DIFFS);
 
@@ -163,7 +163,7 @@ const THEMES = {
 const THEME_IDS = Object.keys(THEMES);
 
 // 맵 등급이 높을수록 풍선이 많고 빠르고 비행선이 단단하다 (수입은 같다)
-const TIER_MOD=[{cnt:1.2,sp:1.02,hp:1.1},{cnt:1.05,sp:1,hp:1.05},{cnt:.8,sp:.97,hp:.92},{cnt:.75,sp:.97,hp:.9},{cnt:.8,sp:.96,hp:.9}];
+const TIER_MOD=[{cnt:1,sp:1,hp:1},{cnt:1.05,sp:1,hp:1.05},{cnt:.8,sp:.97,hp:.92},{cnt:.75,sp:.97,hp:.9},{cnt:.8,sp:.96,hp:.9}];
 function applyTheme(groups, r, theme, rng){
   const out=[];
   for(const g of groups){

@@ -75,7 +75,7 @@ const FX={P:new Float32Array(FXN*FXS),n:0,q:1,V:new Float32Array((FXN+700)*9),I:
     for(let i=this.c(6);i--;){const a=Math.random()*T2,v=r*(.6+Math.random()*1.6);this.p(x+Math.cos(a)*r*.2,y+Math.sin(a)*r*.2,Math.cos(a)*v,Math.sin(a)*v,.55+Math.random()*.4,r*.45,r*1.15,'smoke',smoke,0,{a:.5,vr:(Math.random()-.5)*2,dr:3.4,g:-60})}
     for(let i=this.c(7);i--;){const a=Math.random()*T2,v=r*(1+Math.random()*3);this.p(x,y,Math.cos(a)*v,Math.sin(a)*v,.3+Math.random()*.2,r*.62,r*.18,'flame',i%3?hot:core,1,{a:.75*L,vr:4,dr:4})}this.sparks(x,y,8,r*7,core)},
   sparks(x,y,n,v,c,a0,w=6.28){for(let i=this.c(n);i--;){const a=a0===undefined?Math.random()*T2:a0+(Math.random()-.5)*w,q=v*(.4+Math.random()*.8);this.p(x,y,Math.cos(a)*q,Math.sin(a)*q,.2+Math.random()*.26,20+Math.random()*14,5,'streak',c,1,{r:a,dr:2.6})}},
-  ring(x,y,r,c,l=.45,at=0){const L=1/(1+(this.en||0)*.5);this.p(x,y,0,0,l,r*.5,r*2.25,'wave',c,1,{a:.7*L,at});if(r<90)this.p(x,y,0,0,l*.8,r*1.1,r*1.8,'glow',c,1,{a:.2*L,at})},
+  ring(x,y,r,c,l=.45,at=0){const L=1/(1+(this.en||0)*.5);this.p(x,y,0,0,l,r*.5,r*2.25,'wave',c,1,{a:.7*L,at});},
   confetti(x,y,n,v){const C=['#ff5a5a','#ffd24a','#5cc0f2','#7fe06a','#ff9fd0','#fff'];for(let i=this.c(n);i--;){const a=-Math.PI/2+(Math.random()-.5)*2.4,q=v*(.4+Math.random());this.p(x,y,Math.cos(a)*q,Math.sin(a)*q,1.3+Math.random()*.9,15,11,'conf',C[i%6],0,{vr:(Math.random()-.5)*16,dr:1.5,g:330})}},
   dust(x,y,n,r=1,c='#efe2c4'){for(let i=this.c(n);i--;){const a=Math.random()*T2,q=60+Math.random()*70;this.p(x+Math.cos(a)*12*r,y+Math.sin(a)*5*r,Math.cos(a)*q*r,Math.sin(a)*q*.4*r-14,.5+Math.random()*.3,18*r,46*r,'smoke',c,0,{a:.55,dr:3.4,vr:1})}},
 };
