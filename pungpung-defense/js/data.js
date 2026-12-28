@@ -143,9 +143,9 @@ const roundCash = r => Math.round(r<=80 ? 125+15*r+.26*r*r : (125+1200+1664)*Mat
 
 const DIFFS = {
   easy:  {n:'쉬움',   rounds:30, lives:100, cost:.95,cash:650, hp:2.4, cnt:3.3, sp:1.2, inc:.7,  xp:1,   gem:10, c:'#3f9d5a'},
-  normal:{n:'보통',   rounds:45, lives:80,  cost:1.03,cash:650,hp:2.7, cnt:3.2, sp:1.2, inc:.7,  xp:1.5, gem:20, c:'#2f7fc0'},
-  hard:  {n:'어려움', rounds:60, lives:50,  cost:1.1, cash:650,hp:2.7, cnt:3, sp:1.2, inc:0.7,  xp:2.2, gem:35, c:'#c9702a'},
-  hell:  {n:'지옥',   rounds:80, lives:1,   cost:1.15,cash:650,hp:2.5, cnt:2.6, sp:1.12, inc:0.72,  xp:3.5, gem:70, c:'#b32a35'},
+  normal:{n:'보통',   rounds:45, lives:80,  cost:1.03,cash:650,hp:2.7, cnt:3.2, sp:1.2, inc:.7,  xp:1.5, gem:25, c:'#2f7fc0'},
+  hard:  {n:'어려움', rounds:60, lives:50,  cost:1.1, cash:650,hp:2.7, cnt:3, sp:1.2, inc:0.7,  xp:2.2, gem:50, c:'#c9702a'},
+  hell:  {n:'지옥',   rounds:80, lives:1,   cost:1.15,cash:650,hp:2.5, cnt:2.6, sp:1.12, inc:0.72,  xp:3.5, gem:110, c:'#b32a35'},
 };
 const DIFF_IDS = Object.keys(DIFFS);
 

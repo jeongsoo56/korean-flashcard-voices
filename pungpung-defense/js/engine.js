@@ -22,7 +22,7 @@ class Game{
     this.free=false;this.nid=1;this.pops=0;this.airPops=0;this.leaks=0;this.combosOn=new Set();this.typesUsed=new Set();this.stat={dragon:0,boss:0,t5:0};
     this.shield=0;this.revive=0;this.dirty=true;this.earned=0;this.firstBuy=true;
     for(const id in this.K)if(this.K[id]&&KN[id]?.start)KN[id].start(this);
-    this.maxLives=this.lives;
+    this.maxLives=this.lives;this.outfit(o);
     this.grid=Array.from({length:GW*GH},()=>[]);this.stamp=0;this.altPath=0;this.cpp=1;
     this.lastRound=this.D.rounds;
   }
@@ -46,7 +46,7 @@ class Game{
     let c=roundCash(this.round)*(this.theme==='fest'?1.6:1)*(this.has('cash')?1.06:1)*(this.D.inc||1);
     this.cpp=c*.62/L;this.endBonus=c*.38;
     if(this.map.alt)this.altPath=(this.round-1)%this.geo.paths.length;
-    this.pathTick=0;this.emit('start',0,0,{r:this.round});return true;
+    this.pathTick=0;this.relRound();this.emit('start',0,0,{r:this.round});return true;
   }
   weight(k){const b=BL[k];if(b.boss)return 60;let ch=b.ch;if(k==='ceramic'&&this.superC)ch=['rainbow'];return (b.air?1+b.hp/10:1)+ch.reduce((a,c)=>a+this.weight(c),0)}
   mk(k,path,d,p={}){
@@ -54,6 +54,7 @@ class Game{
     if(k==='ceramic'&&this.superC)hp=32;
     if(p.fo)hp=k==='lead'?4:k==='ceramic'?hp*2:b.air?hp*1.7:hp;
     if(b.air){hp*=this.D.hp;if(this.theme==='neon')hp*=1.35;if(this.round>60)hp*=1+(this.round-60)*.012;if(this.round>80)hp*=1+(this.round-80)*.05}
+    if(b.air&&this.R('mirror'))hp*=.9;
     if(b.boss)hp=BOSS_HP[this.diff]*(1+.12*(this.map.id-90));
     const e={id:this.nid++,k,b,p:path,d,x:0,y:0,hp,mhp:hp,r:b.r,camo:!!p.camo||!!b.camo,re:!!p.re,fo:!!p.fo,top:p.top||k,rgT:0,sl:1,slT:0,fr:0,st:0,burn:0,bT:0,bA:0,bs:null,vul:0,vT:0,kb:0,cv:p.cv??1,soak:0,ccT:0,seen:0,hid:false,dead:false,air:!!b.air,z:Math.random()*6,face:1,sm:1,shard:0,phase:0,sk:6};
     this.place(e);this.en.push(e);return e;
@@ -73,7 +74,7 @@ class Game{
     }
     this.moveEnemies(dt);this.buildGrid();
     for(let i=0;i<this.towers.length;i++)this.runTower(this.towers[i],dt);
-    this.runZones(dt);this.moveProj(dt);this.runTraps(dt);this.runWalkers(dt);
+    this.relStep(dt);this.runZones(dt);this.moveProj(dt);this.runTraps(dt);this.runWalkers(dt);
     for(const r of this.rains){r.t-=dt;r.tick-=dt;if(r.tick<=0){r.tick=.5;for(const e of [...this.en])if(!e.dead)this.hit(e,r.dps*.5,'N',r.src,null)}}
     if(this.rains.length)this.rains=this.rains.filter(r=>r.t>0);
     this.sweep();
@@ -83,7 +84,7 @@ class Game{
   }
   sweep(){let j=0;for(let i=0;i<this.en.length;i++){const e=this.en[i];if(!e.dead)this.en[j++]=e}this.en.length=j}
   endRound(){
-    this.state='idle';this.nextIn=1.6;let c=this.endBonus;const r=this.round;
+    this.state='idle';this.nextIn=1.6;let c=this.endBonus;if(this.R('pig'))c+=Math.min(160,Math.floor(this.cash*.04));const r=this.round;
     for(const t of this.towers){const s=t.s;let inc=(s.inc||0)*(s.incMul||1);if(t.type==='magpie')inc+=25;
       if(s.bank){const cap=s.bank.cap;t.bank=Math.min(cap,(t.bank||0)*(1+s.bank.rate)+inc);inc=0}
       if(inc>0){c+=inc;t.made=(t.made||0)+inc;this.emit('coin',t.x,t.y,{v:Math.round(inc)})}
@@ -95,12 +96,12 @@ class Game{
     this.emit('end',0,0,{c:Math.round(c),r});
     if(r>=this.lastRound&&!this.free)this.state='won';
   }
-  heroXp(t,x){t.xp=(t.xp||0)+x;while(t.lv<20&&t.xp>=60+t.lv*28){t.xp-=60+t.lv*28;t.lv++;this.dirty=true;this.emit('levelup',t.x,t.y,{lv:t.lv})}}
+  heroXp(t,x){if(this.R('bell'))x*=1.5;t.xp=(t.xp||0)+x;while(t.lv<20&&t.xp>=60+t.lv*28){t.xp-=60+t.lv*28;t.lv++;this.dirty=true;this.emit('levelup',t.x,t.y,{lv:t.lv})}}
   heroTrainCost(t){return t.lv>=20?0:Math.ceil((60+t.lv*28-(t.xp||0))*1.6/5)*5}
 
   // ── 풍선 이동 ──
   moveEnemies(dt){
-    const G=this.geo,base=BASE_SPEED*this.D.sp*(this.theme==='volcano'?1.12:this.theme==='winter'?.9:1)*(this.has('slow')?.98:1)*(this.round>80?1+Math.min(.6,(this.round-80)*.015):1);
+    const G=this.geo,base=BASE_SPEED*this.D.sp*(this.theme==='volcano'?1.12:this.theme==='winter'?.9:1)*(this.has('slow')?.98:1)*(this.R('sand')?.96:1)*(this.round>80?1+Math.min(.6,(this.round-80)*.015):1);
     const peek=this.has('peek')&&(this.time%1)<.25;const rgk=this.has('regrow')?.6:1;
     const arr=this.en,n=arr.length;
     for(let i=0;i<n;i++){const e=arr[i];if(e.dead)continue;
@@ -153,6 +154,7 @@ class Game{
       if(a.crit){a.cc=(a.cc||0)+1;if(a.cc>=a.crit.every){a.cc=0;d*=a.crit.mul;this.emit('crit',e.x,e.y,{v:Math.round(d)})}}
       if(this.critK&&this.rng()<.04){d*=3}
       if(a.exec&&e.air&&!e.b.boss&&e.hp<e.mhp*a.exec)d=Math.max(d,e.hp)}
+    if(e.b.boss&&t&&this.R('scale'))d*=1.2;
     if(e.vul&&d>0)d+=e.vul;
     if(a&&a.fx)this.applyFx(e,a.fx,t);
     if(d<=0)return true;
@@ -266,14 +268,14 @@ class Game{
   def(type){return TW[type]||HEROES[type]}
   price(type){const d=this.def(type);let c=d.cost*this.D.cost*(1-this.gDisc());if(this.firstBuy&&this.has('first')&&!d.hero)c*=.7;return Math.round(c/5)*5}
   gDisc(){let x=0;for(const t of this.towers)if(t.s&&t.s.disc)x=Math.max(x,t.s.disc);return x}
-  upCost(t,p){const i=t.up[p];if(i>=5||t.hero)return 0;let k=1-this.gDisc();let ad=0;for(const q of this.towers)if(q!==t&&q.s&&q.s.aura&&q.s.aura.disc&&Math.hypot(q.x-t.x,q.y-t.y)<=q.s.range)ad=Math.max(ad,q.s.aura.disc);k*=1-ad;if(this.has('disc'))k*=.96;
+  upCost(t,p){const i=t.up[p];if(i>=5||t.hero)return 0;let k=1-this.gDisc();let ad=0;for(const q of this.towers)if(q!==t&&q.s&&q.s.aura&&q.s.aura.disc&&Math.hypot(q.x-t.x,q.y-t.y)<=q.s.range)ad=Math.max(ad,q.s.aura.disc);k*=1-ad;if(this.has('disc'))k*=.96;if(this.R('mortar'))k*=.95;if(this.half>0)k*=.5;
     return Math.round(TW[t.type].paths[p][1][i][1]*this.D.cost*k/5)*5}
   // 한 길은 5단계, 다른 한 길은 2단계까지. 나머지 하나는 잠긴다
   canPath(t,p){if(t.hero||t.evo)return 'max';const u=t.up,i=u[p];if(i>=5)return 'max';const others=[0,1,2].filter(q=>q!==p);
     if(i===0&&others.every(q=>u[q]>0))return 'lock';if(i>=2&&others.some(q=>u[q]>2))return 'lock';
     const need=TIER_MASTERY[i];if((this.mastery[t.type]??99)<need)return 'mastery'+need;
     if(i===4&&this.towers.some(q=>q!==t&&q.type===t.type&&!q.evo&&q.up[p]===5))return 'one';return 'ok'}
-  upgrade(t,p,freeBuy){if(this.canPath(t,p)!=='ok')return false;const c=this.upCost(t,p);if(!freeBuy&&this.cash<c)return false;if(!freeBuy)this.cash-=c;t.up[p]++;t.spent+=c;if(t.up[p]===5){this.stat.t5++;const L=TW[t.type].paths[p][1][4];if(t.type==='goblin'&&p===2)this.lives+=50}
+  upgrade(t,p,freeBuy){if(this.canPath(t,p)!=='ok')return false;const c=this.upCost(t,p);if(!freeBuy&&this.cash<c)return false;if(!freeBuy){this.cash-=c;if(this.half>0)this.half--}t.up[p]++;t.spent+=c;if(t.up[p]===5){this.stat.t5++;const L=TW[t.type].paths[p][1][4];if(t.type==='goblin'&&p===2)this.lives+=50}
     this.dirty=true;this.recompute();this.emit('morph',t.x,t.y,{t,p,tier:t.up[p],from:t.up.map((v,i)=>i===p?v-1:v)});return true}
   evoInfo(t){if(t.hero||t.evo)return null;const my=t.up.indexOf(5);if(my<0)return null;const mate=this.towers.find(q=>q!==t&&q.type===t.type&&!q.evo&&q.up.includes(5)&&q.up.indexOf(5)!==my);
     const cost=Math.round(EVO_COST(t.type)*this.D.cost*(this.has('evo')?.8:1)/50)*50;return{mate,cost,dup:this.towers.some(q=>q.type===t.type&&q.evo),mastery:(this.mastery[t.type]??99)>=EVO_MASTERY,def:TW[t.type].evo}}
@@ -292,7 +294,7 @@ class Game{
   }
   buy(type,x,y,free){const c=this.price(type);if(!free&&(this.cash<c||!this.canPlace(type,x,y)))return null;if(!free)this.cash-=c;const d=this.def(type);
     const t={id:this.nid++,type,x,y,up:[0,0,0],spent:c,dmg:0,pops:0,cd:[],mode:'first',hero:!!d.hero,lv:1,xp:0,abT:{},hm:1,hT:0,ang:0,face:1,shot:0,orb:0,stun:0,evo:false,deg:0,aim:null,born:this.time,pl:0};
-    if(!d.hero){this.firstBuy=false;this.typesUsed.add(type)}else if(this.has('hero'))t.lv=3;if(type==='reaper'||d.mode0)t.mode='strong';
+    if(!d.hero){this.firstBuy=false;this.typesUsed.add(type)}else{t.lv=this.heroLv();this.hx=t}if(type==='reaper'||d.mode0)t.mode='strong';
     this.towers.push(t);
     if(d.aim){let b=null,bd=1e9;for(const p of this.geo.paths)for(let i=0;i<p.n;i+=4){const q=(p.x[i]-x)**2+(p.y[i]-y)**2;if(q<bd){bd=q;b=[p.x[i],p.y[i]]}}t.aim={x:b[0],y:b[1]}}
     this.dirty=true;this.recompute();this.emit('place',x,y,{});return t}
@@ -343,7 +345,7 @@ class Game{
   }
   recompute(){
     this.dirty=false;this.critK=this.has('crit');this.ccMul=this.has('cc')?1.2:1;
-    const ks=KNOW.filter(k=>k.stat&&this.K[k.id]);
+    const ks=KNOW.filter(k=>k.stat&&this.K[k.id]);const hg=this.towers.some(t=>t.type==='dangun')?new Set(this.towers.filter(t=>!t.hero).map(t=>this.def(t.type).cat)).size:0;
     for(const t of this.towers){const s=t.own=this.baseStats(t);
       for(const k of ks)k.stat(t,s,s.atks[0]);
       if(!t.hero){const tr=this.trait(t.type,t.x,t.y,t,s.range);if(tr.on)tr.f(s,s.atks[0]);if(tr.always)tr.always(s);t.trait=tr;
@@ -361,9 +363,9 @@ class Game{
       for(const q of this.towers){if(q===t)continue;const o=q.own,dist=Math.hypot(q.x-t.x,q.y-t.y);const src=[o.aura&&(!o.aura.cat||o.aura.cat===this.def(t.type).cat)?o.aura:null,o.brew];
         for(let i=0;i<2;i++){const A=src[i];if(!A||dist>o.range)continue;const key=q.type+i;const b=au[key]??={};for(const k in A)if(typeof A[k]==='number')b[k]=Math.max(b[k]||0,A[k])}
         if(o.global&&o.global.type===t.type){(au['g'+q.type]??={}).rate=o.global.rate}}
-      let rate=0,rng=0,dmg=0,pc=0,air=0,inc=0,cam=0,al=0;for(const k in au){const b=au[k];rate+=b.rate||0;rng+=b.rng||0;dmg+=b.dmg||0;pc+=b.pc||0;air+=b.air||0;inc+=b.inc||0;cam|=b.camo||0;al|=b.all||0}
+      let rate=(this.enl.atk||0)*.01+hg*.03*starPow(this.star),rng=(this.R('glass')?.05:0)+(this.skyT>this.time?.35:0),dmg=hg>=5?1:0,pc=0,air=this.R('scale')?2:0,inc=0,cam=0,al=0;for(const k in au){const b=au[k];rate+=b.rate||0;rng+=b.rng||0;dmg+=b.dmg||0;pc+=b.pc||0;air+=b.air||0;inc+=b.inc||0;cam|=b.camo||0;al|=b.all||0}
       let mul=s.pre||1;
-      for(const p of this.geo.spots)if(Math.hypot(p.x-t.x,p.y-t.y)<26){const m=this.has('spot')?1.5:1;t.spot=p.k;if(p.k==='rate')rate+=.18*m;if(p.k==='range')rng+=.2*m;if(p.k==='dmg'){dmg+=1;mul*=1+.12*m}if(p.k==='gold')s.inc+=45*m}
+      for(const p of this.geo.spots)if(Math.hypot(p.x-t.x,p.y-t.y)<26){const m=(this.has('spot')?1.5:1)+(this.R('map')?.5:0);t.spot=p.k;if(p.k==='rate')rate+=.18*m;if(p.k==='range')rng+=.2*m;if(p.k==='dmg'){dmg+=1;mul*=1+.12*m}if(p.k==='gold')s.inc+=45*m}
       if(t.evo)mul*=1+t.deg/100;if(s.grow)mul*=1+(t.grown||0)*.02;t.baseMul=mul;if(s.hunt)mul*=1+(t.kills||0)*.015;
       s.dmgMul=mul;s.rateUp=rate;s.aur={rate,rng,dmg,pc,air,cam,al};
       if(s.range<5000)s.range*=1+rng;if(cam)s.camo=true;if(al)s.allType=true;if(t.type==='bear'&&inc)s.incMul*=1+inc;
@@ -388,7 +390,7 @@ class Game{
     if(t.chill>0){t.chill-=dt;k*=.45}
     if(t.type==='goblin')k*=1+Math.min(.24,Math.floor(this.cash/1000)*.02);
     if(s.wrath){k*=1+s.wrath*(t.wr||0);t.wr=Math.max(0,(t.wr||0)-dt*.12)}
-    const cdk=this.has('cd')?.9:1;for(const a of s.abs)if(t.abT[a.id]>0)t.abT[a.id]-=dt/cdk;
+    const cdk=(this.has('cd')?.9:1)/(1+(this.enl.spi||0)*.02);for(const a of s.abs)if(t.abT[a.id]>0)t.abT[a.id]-=dt/cdk;
     if(s.slowField||s.noRegrow||s.reveal||s.fieldVul){const L=this.query(t.x,t.y,s.range,TMP);for(const e of L){if(s.noRegrow)e.noRe=true;if(s.reveal)e.seen=.2;if(s.fieldVul){e.vul=Math.max(e.vul,s.fieldVul);e.vT=Math.max(e.vT,.2)}if(s.slowField){if(!e.air)e.sm=Math.min(e.sm,s.slowField);else if(s.slowAir&&!e.b.tough)e.sm=Math.min(e.sm,s.slowAir)}}}
     const Q=RUN2[t.type];if(Q)k*=Q.call(this,t,s,dt,k);
     k*=this.runSig(t,s,k);
@@ -446,7 +448,10 @@ class Game{
   // ── 기술 ──
   abilities(){const o={};for(const t of this.towers)for(const a of (t.s?t.s.abs:[])){const k=t.type+a.id;const r=Math.max(0,t.abT[a.id]||0);const q=o[k]??={key:k,t,a,n:0,ready:0,cd:1e9};q.n++;if(r<=0){q.ready++;q.t=t;q.a=a}q.cd=Math.min(q.cd,r)}return Object.values(o)}
   useAbility(t,a){
-    if((t.abT[a.id]||0)>0||this.state!=='wave')return false;t.abT[a.id]=a.cd;const E=()=>this.en.filter(e=>!e.dead);
+    if((t.abT[a.id]||0)>0||this.state!=='wave')return false;t.abT[a.id]=a.cd*(t.hero&&this.star>=3?.85:1);this.cast(t,a);if(this.R('fan'))for(const q of this.towers){q.hm=q.hT>0?Math.max(q.hm,1.3):1.3;q.hT=Math.max(q.hT,4)}
+    this.emit('ability',t.x,t.y,{a,type:t.type});return true;
+  }
+  cast(t,a){const E=()=>this.en.filter(e=>!e.dead);
     const haste=(T,m,d)=>{T.hm=T.hT>0?Math.max(T.hm,m):m;T.hT=Math.max(T.hT,d)};
     switch(a.k){
       case'haste':for(const q of this.towers)if(a.scope==='all'||(a.scope==='self'&&q===t)||(a.scope==='type'&&q.type===t.type)||(a.scope==='near'&&Math.hypot(q.x-t.x,q.y-t.y)<=t.s.range))haste(q,a.mul,a.t);break;
@@ -459,13 +464,13 @@ class Game{
       case'lives':this.lives+=a.n;for(const q of this.towers)haste(q,a.haste,a.t);break;
       case'summon':for(let i=0;i<a.n;i++){const p=i%this.geo.paths.length;this.addWalker(t,{hp:a.hp,dmg:a.dmg,v:a.v,sp:95},p,this.geo.paths[p].len-10-i*26)}break;
       case'carpet':this.geo.paths.forEach((P,pi)=>{for(let i=6;i<P.n;i+=Math.max(14,Math.round(P.n*this.geo.paths.length/55)))this.traps.push({t,a:t.s.atks[0],x:P.x[i],y:P.y[i],sx:t.x,sy:t.y,age:0,pc:t.s.atks[0].pc,mp:t.s.atks[0].pc,life:30,h:[],tick:0,z:0})});break;
+      default:if(HAB[a.k])HAB[a.k].call(this,t,a,E,haste);
     }
-    this.emit('ability',t.x,t.y,{a,type:t.type});return true;
   }
   // ── 저장 ──
-  save(){return{v:1,mapId:this.mapId,theme:this.theme,diff:this.diff,hero:this.hero,daily:this.daily,round:this.round,cash:Math.floor(this.cash),lives:this.lives,free:this.free,pops:this.pops,airPops:this.airPops,leaks:this.leaks,shield:this.shield,revive:this.revive,earned:this.earned,stat:this.stat,combos:[...this.combosOn],types:[...this.typesUsed],rocks:this.rocks,firstBuy:this.firstBuy,
+  save(){return{v:1,mapId:this.mapId,theme:this.theme,diff:this.diff,hero:this.hero,daily:this.daily,round:this.round,cash:Math.floor(this.cash),lives:this.lives,free:this.free,pops:this.pops,airPops:this.airPops,leaks:this.leaks,shield:this.shield,revive:this.revive,earned:this.earned,stat:this.stat,combos:[...this.combosOn],types:[...this.typesUsed],rocks:this.rocks,firstBuy:this.firstBuy,star:this.star,rel:this.rel,enl:this.enl,sup:this.sup,half:this.half,again:this.again,
     towers:this.towers.map(t=>({type:t.type,x:t.x,y:t.y,up:t.up,spent:t.spent,dmg:Math.round(t.dmg),pops:t.pops,mode:t.mode,lv:t.lv,xp:t.xp,evo:t.evo,deg:t.deg,aim:t.aim,bank:t.bank,made:t.made,kills:t.kills,grown:t.grown,kn:t.kn}))}}
-  static load(o,opt){const g=new Game({...opt,mapId:o.mapId,theme:o.theme,diff:o.diff,hero:o.hero,daily:o.daily});Object.assign(g,{round:o.round,cash:o.cash,lives:o.lives,free:o.free,pops:o.pops,airPops:o.airPops,leaks:o.leaks,shield:o.shield,revive:o.revive,earned:o.earned,stat:o.stat,rocks:o.rocks});g.combosOn=new Set(o.combos);
+  static load(o,opt){const g=new Game({...opt,mapId:o.mapId,theme:o.theme,diff:o.diff,hero:o.hero,daily:o.daily,star:o.star||0,rel:o.rel||[],enl:o.enl||{},sup:o.sup||[]});Object.assign(g,{round:o.round,cash:o.cash,lives:o.lives,free:o.free,pops:o.pops,airPops:o.airPops,leaks:o.leaks,shield:o.shield,revive:o.revive,earned:o.earned,stat:o.stat,rocks:o.rocks,half:o.half||0,again:o.again||0});g.combosOn=new Set(o.combos);
     for(const q of o.towers){const t=g.buy(q.type,q.x,q.y,true);Object.assign(t,q,{aim:q.aim||t.aim})}
     g.typesUsed=new Set(o.types);g.firstBuy=o.firstBuy;g.ev=[];g.dirty=true;g.recompute();return g}
 }

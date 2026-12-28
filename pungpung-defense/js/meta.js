@@ -12,24 +12,24 @@ fairy:{ n:'선녀', role:'강화와 치유', cost:600, range:165, gem:60, c:'#e5
   lv:(s,a,L)=>{a.dmg+=Math.floor(L/4);a.pc+=Math.floor(L/2);a.cd*=Math.pow(.96,L-1);s.aura={rate:.05+Math.floor(L/4)*.03,rng:L>=6?.08:0};if(L>=5)s.aura.pc=1;if(L>=8)s.regen=2;if(L>=12)s.aura.dmg=1;if(L>=15)a.n=3;a.spr=.6;if(L>=20){s.aura.dmg=3;s.aura.air=6;a.dmg+=14;a.dt='N'}
     if(L>=3)AB(s,'veil','날개옷',45,{k:'freeze',t:2+L*.1,dmg:L}); if(L>=10)AB(s,'heal','천상의 복숭아',70,{k:'lives',n:15+L,haste:1.5,t:10})},
   steps:{3:'기술 「날개옷」: 화면의 풍선을 재운다',5:'주변 관통 +1',6:'주변 사거리 +8%',8:'라운드마다 목숨 +2',10:'기술 「천상의 복숭아」: 목숨 회복, 모든 타워 1.5배 속도',12:'주변 피해 +1',15:'꽃잎 3장',20:'주변 피해 +3, 비행선 피해 +6'}},
-heungbu:{ n:'흥부', role:'박 타는 부자', cost:750, range:140, gem:90, c:'#d9a441', cat:'영웅',
+heungbu:{ n:'흥부', role:'박 타는 부자', cost:640, range:140, gem:90, c:'#d9a441', cat:'영웅',
   d:'착한 마음은 돈이 된다. 라운드마다 제비가 박씨를 물어다 준다.',
   atks:[{k:'lob',cd:1.5,dmg:0,dt:'N',sp:430,v:'gourd',spl:{r:40,dmg:1,dt:'N',pc:12}}],
-  lv:(s,a,L)=>{s.inc=40+L*L*3.2|0;a.spl.dmg+=Math.floor(L/3);a.spl.pc+=L;a.cd*=Math.pow(.965,L-1);if(L>=7)s.camo=true;if(L>=15)a.spl.air=30;if(L>=20){a.spl.dmg+=20;a.spl.air=90}
-    if(L>=3)AB(s,'gourd','박 타기',60,{k:'cash',n:120+L*L*9}); if(L>=10)AB(s,'gold','금은보화',75,{k:'nuke',target:'all',dmg:L*45})},
-  steps:{3:'기술 「박 타기」: 엽전이 쏟아진다',7:'은신 탐지',10:'기술 「금은보화」: 금괴가 화면을 덮친다',15:'비행선 피해 +30',20:'라운드 수입 1,320, 피해 +20'}},
+  lv:(s,a,L)=>{s.inc=40+L*L*1.6|0;a.spl.dmg+=Math.floor(L/3);a.spl.pc+=L;a.cd*=Math.pow(.965,L-1);if(L>=7)s.camo=true;if(L>=15)a.spl.air=30;if(L>=20){a.spl.dmg+=20;a.spl.air=90}
+    if(L>=3)AB(s,'gourd','박 타기',60,{k:'cash',n:120+L*L*3}); if(L>=10)AB(s,'gold','금은보화',75,{k:'nuke',target:'all',dmg:L*45})},
+  steps:{3:'기술 「박 타기」: 엽전이 쏟아진다',7:'은신 탐지',10:'기술 「금은보화」: 금괴가 화면을 덮친다',15:'비행선 피해 +30',20:'라운드 수입 680, 피해 +20'}},
 shim:{ n:'심청', role:'물의 화신', cost:520, range:155, gem:90, c:'#5fb7c9', cat:'영웅', water:true, both:true,
   d:'연꽃을 타고 물 위에도 뜬다. 물결로 풍선을 되돌려 보낸다.',
   atks:[{k:'proj',cd:1.3,dmg:1,pc:12,dt:'N',sp:300,r:20,v:'wave',life:.9,fx:{knock:26}}],
   lv:(s,a,L)=>{a.dmg+=Math.floor(L/4);a.pc+=L*2;a.r+=L*.5;a.fx={knock:26+L*2,knockAir:L>=16?12:0};a.cd*=Math.pow(.965,L-1);if(L>=6)s.camo=true;s.aura={cat:'바다',rate:.08+L*.01,dmg:L>=12?1:0};if(L>=20){a.dmg+=18;a.air+=26;s.aura.dmg=3}
     if(L>=3)AB(s,'tide','인당수',48,{k:'push',d:120+L*9,dmg:L*2,air:L>=15}); if(L>=10)AB(s,'lotus','연꽃 비',65,{k:'rain',dps:L*14,t:10})},
   steps:{3:'기술 「인당수」: 모두를 뒤로 밀어낸다',6:'은신 탐지',10:'기술 「연꽃 비」: 10초간 전장에 피해',12:'주변 바다 타워 피해 +1',15:'인당수가 비행선도 민다',16:'물결이 비행선을 민다',20:'피해 +18, 비행선 피해 +26'}},
-reaper:{ n:'저승사자', role:'비행선 처형', cost:800, range:160, gem:140, c:'#3a3546', cat:'영웅',
+reaper:{ n:'저승사자', role:'비행선 처형', cost:680, range:160, gem:140, c:'#3a3546', cat:'영웅',
   d:'검은 갓을 쓴 채 명부를 넘긴다. 큰 놈부터 데려간다.',
-  atks:[{k:'hit',cd:1.4,dmg:3,pc:1,dt:'N',v:'dark',air:4}],
-  lv:(s,a,L)=>{s.camo=true;s.mode0='strong';a.dmg+=L;a.air+=L*3;a.cd*=Math.pow(.96,L-1);if(L>=7)a.bounce=2;if(L>=13)a.exec=.06;if(L>=16)a.fx={vul:3,vt:4,air:1};if(L>=20){a.dmg+=60;a.air+=200;a.bounce=4;a.exec=.1}
+  atks:[{k:'hit',cd:.72,dmg:4,pc:1,dt:'N',v:'dark',air:5}],
+  lv:(s,a,L)=>{s.camo=true;s.mode0='strong';a.dmg+=L*1.3|0;a.air+=L*4;a.cd*=Math.pow(.955,L-1);a.bounce=4+(L>=4)*2+(L>=7)*3;if(L>=13)a.exec=.06;if(L>=16)a.fx={vul:3,vt:4,air:1};if(L>=20){a.dmg+=60;a.air+=200;a.bounce=14;a.exec=.1}
     if(L>=3)AB(s,'list','명부',40,{k:'nuke',target:'strong',dmg:90*L+L*L*12}); if(L>=10)AB(s,'gate','저승문',70,{k:'nuke',target:'air',dmg:L*L*7})},
-  steps:{3:'기술 「명부」: 가장 강한 풍선에 큰 피해',7:'영혼이 2번 튄다',10:'기술 「저승문」: 모든 비행선에 피해',13:'체력 6% 이하 비행선 처형',16:'맞은 비행선 취약 +3',20:'피해 +60, 비행선 피해 +200'}},
+  steps:{3:'기술 「명부」: 가장 강한 풍선에 큰 피해',4:'영혼이 6번 튄다',7:'영혼이 9번 튄다',10:'기술 「저승문」: 모든 비행선에 피해',13:'체력 6% 이하 비행선 처형',16:'맞은 비행선 취약 +3',20:'피해 +60, 비행선 피해 +200'}},
 ungnyeo:{ n:'웅녀', role:'땅울림 수호', cost:680, range:100, gem:140, c:'#7a4a35', cat:'영웅',
   d:'쑥과 마늘로 백 일을 버틴 끈기. 땅을 내리쳐 주변을 통째로 흔든다.',
   atks:[{k:'pulse',cd:1.7,dmg:2,pc:25,dt:'N',v:'quake',fx:{stun:.25}}],
