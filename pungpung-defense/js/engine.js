@@ -26,7 +26,7 @@ class Game{
     this.grid=Array.from({length:GW*GH},()=>[]);this.stamp=0;this.altPath=0;this.cpp=1;
     this.lastRound=this.D.rounds;
   }
-  has(f){return KNOW.some(k=>k.flag===f&&this.K[k.id])}
+  has(f){const c=this._hf||(this._hf={}),v=c[f];return v!==undefined?v:c[f]=KNOW.some(k=>k.flag===f&&this.K[k.id])}
   emit(k,x,y,p){if(!this.quiet&&this.ev.length<260)this.ev.push({k,x,y,...p})}
 
   // ── 라운드 ──

@@ -171,7 +171,7 @@ const _sr=new Map();function starRing(col,T,R){const y=col+T;let s=_sr.get(y);if
 const FORMSIZE=[1,1.03,1.09,1.2,1.32,1.46];
 
 // ── 변신 연출과 고유기 효과 ──
-View.prototype.sprAt=function(n,k,x,y,w,a=0){const c=this.c;c.save();c.translate(x,y);if(a)c.rotate(a);c.drawImage(propSprite(n,k),-w/2,-w/2,w,w);c.restore()};
+View.prototype.sprAt=function(n,k,x,y,w,a=0){const c=this.c;if(!a)return c.drawImage(propSprite(n,k),x-w/2,y-w/2,w,w);this.rt(c,x,y,Math.cos(a),Math.sin(a));c.drawImage(propSprite(n,k),-w/2,-w/2,w,w);this.bt(c)};
 View.prototype.morphFx=function(e,x,y){const o=MORPH[e.t.type][e.p],k=LOOK[e.t.type][e.p][1],T=e.tier,nm=TW[e.t.type].paths[e.p][1][T-1][0];e.t.mo={at:this.t,from:e.from,o,T};
  this.add({k:'pillar',x,y,l:.5+T*.14,m:.5+T*.14,c:o.c,w:16+T*8});this.add({k:'ring',x,y,l:.6,m:.6,r:46+T*22,c:o.c});if(T>=4)this.add({k:'ring',x,y,l:.9,m:.9,r:90+T*30,c:o.c2});
  const n=4+T*3;for(let i=0;i<n;i++){const a=i/n*T2;this.add({k:'pp',n:o.p[T-1],c:k,x,y,vx:Math.cos(a)*(90+T*26),vy:Math.sin(a)*(90+T*26)-60,l:.8+T*.1,m:.8+T*.1,w:13+T*2.5})}
@@ -195,8 +195,6 @@ View.prototype.fx3=function(c,f,u,dt){switch(f.k){
 }c.globalAlpha=1};
 // 바닥 자리, 낙인, 굴러가는 덩어리, 각성 기운
 {const u0=View.prototype.under2,o0=View.prototype.over2,w0=View.prototype.walk2;
-View.prototype.under2=function(c,g){u0.call(this,c,g);for(const z of g.zones||[]){const[x,y]=this.pj(z.x,z.y),a=Math.min(1,z.t*2);c.globalAlpha=a*.55;c.fillStyle=z.o.c;c.beginPath();c.arc(x,y,z.r,0,T2);c.fill();c.globalAlpha=a*.9;c.strokeStyle=z.o.c2;c.lineWidth=2.5;c.setLineDash([7,6]);c.lineDashOffset=-this.t*22;c.stroke();c.setLineDash([]);c.globalAlpha=a;const n=2+z.T;for(let i=0;i<n;i++){const q=this.t*.8+i/n*T2;this.sprAt(z.o.p[z.T],LOOK[z.o.id][z.o.i][1],x+Math.cos(q)*z.r*.55,y+Math.sin(q)*z.r*.5+Math.sin(this.t*5+i)*2,24)}c.globalAlpha=1}
- for(const t of g.towers){if(t.hero)continue;const T=Math.max(...t.up);if(T<4)continue;const o=MORPH[t.type][t.up.indexOf(T)],[x,y]=this.pj(t.x,t.y),R=T>4?40:32;c.save();c.translate(x,y+18);c.scale(1,.42);c.rotate(this.t*.7);c.drawImage(starRing(o.c,T,R),-R-6,-R-6,R*2+12,R*2+12);c.restore();
-  if(!UI.low&&Math.random()<(T-3)*.05)this.add({k:'pp',n:o.p[T-1],c:LOOK[t.type][o.i][1],x:x+(Math.random()-.5)*54,y:y+12,vx:0,vy:-34-Math.random()*26,g:0,l:1.1,m:1.1,w:8+Math.random()*4})}};
+View.prototype.under2=function(c,g){u0.call(this,c,g);for(const z of g.zones||[]){const[x,y]=this.pj(z.x,z.y),a=Math.min(1,z.t*2);c.globalAlpha=a*.55;c.fillStyle=z.o.c;c.beginPath();c.arc(x,y,z.r,0,T2);c.fill();c.globalAlpha=a*.9;c.strokeStyle=z.o.c2;c.lineWidth=2.5;c.setLineDash([7,6]);c.lineDashOffset=-this.t*22;c.stroke();c.setLineDash([]);c.globalAlpha=a;const n=2+z.T;for(let i=0;i<n;i++){const q=this.t*.8+i/n*T2;this.sprAt(z.o.p[z.T],LOOK[z.o.id][z.o.i][1],x+Math.cos(q)*z.r*.55,y+Math.sin(q)*z.r*.5+Math.sin(this.t*5+i)*2,24)}c.globalAlpha=1}};
 View.prototype.over2=function(c,g){o0.call(this,c,g);for(const e of g.en)if(!e.dead&&e.mk&&e.mkT>g.time){const[x,y]=this.pj(e.x,e.y),u=(e.mkT-g.time)/.8,o=e.mk;c.strokeStyle=o.c;c.lineWidth=3;c.beginPath();c.arc(x,y-4,e.r*(.8+u*1.1),0,T2);c.stroke();this.sprAt(o.p[2],LOOK[o.id][o.i][1],x,y-e.r-9,22)}};
 View.prototype.walk2=function(c,w,x,y){if(w.v!=='sig')return w0.call(this,c,w,x,y);c.fillStyle='rgba(20,15,35,.25)';c.beginPath();c.ellipse(x,y+w.r*.8,w.r*.9,w.r*.35,0,0,T2);c.fill();c.globalAlpha=1;this.sprAt(w.pr,w.c,x,y-Math.abs(Math.sin(this.t*8+w.d*.04))*6,w.r*2.9,0);return true}}
