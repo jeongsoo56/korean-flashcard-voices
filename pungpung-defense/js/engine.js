@@ -221,7 +221,7 @@ class Game{
         else{
           if(p.home){p.ht=(p.ht||0)-dt;if(p.ht<=0||!p.hg||p.hg.dead){p.ht=.12;p.hg=null;let b=170*170;const q=this.query(p.x,p.y,130,TMP2);for(const e of q){if(p.h.includes(e.id)||!this.sees(p.t.s,e))continue;const d=(e.x-p.x)**2+(e.y-p.y)**2;if(d<b){b=d;p.hg=e}}}
             if(p.hg){const s=Math.hypot(p.vx,p.vy),g=Math.atan2(p.hg.y-p.y,p.hg.x-p.x),c=Math.atan2(p.vy,p.vx);let q=g-c;while(q>Math.PI)q-=6.283;while(q<-Math.PI)q+=6.283;const m=clamp(q,-9*dt,9*dt)+c;p.vx=Math.cos(m)*s;p.vy=Math.sin(m)*s}}
-          p.x+=p.vx*h;p.y+=p.vy*h;p.l-=h;if(p.l<=0||p.x<-60||p.x>WW+60||p.y<-60||p.y>WH+60){alive=false;if(p.ex)this.splash(p.x,p.y,p.a.spl,p.t)}
+          if(p.roll){const f=1-.7*h;p.vx*=f;p.vy*=f}p.x+=p.vx*h;p.y+=p.vy*h;p.l-=h;if(p.l<=0||p.x<-60||p.x>WW+60||p.y<-60||p.y>WH+60){alive=false;if(p.ex)this.splash(p.x,p.y,p.a.spl,p.t)}
         }
         if(alive&&p.k!==1&&p.block){for(const r of this.rocks)if((p.x-r.x)**2+(p.y-r.y)**2<(r.r*.8)**2){alive=false;break}}
         if(alive){

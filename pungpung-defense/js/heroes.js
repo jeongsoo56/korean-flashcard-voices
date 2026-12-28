@@ -27,7 +27,7 @@ eve:{ n:'초지능 이브', role:'기술 자동 지휘', cost:680, range:210, ge
   steps:{3:'기술 「오버클럭」: 모든 타워 1.4배 속도',4:'레이저 5줄',7:'레이저 7줄',10:'기술 「시스템 장악」: 4초간 전부 멈춘다',13:'레이저 8줄',16:'기술 「전체 재가동」: 모든 타워의 기술을 즉시 충전',20:'레이저 10줄, 피해 +24'}},
 chrono:{ n:'시간술사 모라', role:'새는 풍선 되감기', cost:650, range:180, gem:2400, c:'#8a63c9', cat:'영웅',
   d:'이미 뚫린 순간도 없던 일로 만든다. 문을 나선 풍선이 다시 입구에 서 있다.',
-  atks:[{k:'proj',cd:.8,dmg:2,pc:5,dt:'N',sp:460,r:13,v:'cog',home:1,n:1,spr:.6,fx:{slow:.6,st:2,air:1}}],
+  atks:[{k:'proj',cd:.8,dmg:2,pc:6,dt:'N',sp:540,r:14,v:'cog',n:1,spr:.4,fx:{slow:.6,st:2,air:1}}],
   lv:(s,a,L)=>{s.camo=true;a.dmg+=Math.floor(L*.8);a.air+=L*3;a.pc+=L;a.cd*=Math.pow(.965,L-1);a.n=1+(L>=6)+(L>=12)+(L>=20)*2;if(L>=20){a.dmg+=22;a.air+=90}
     if(L>=3)AB(s,'stop','시간 정지',45,{k:'freeze',t:3+L*.12,dmg:L*4});if(L>=10)AB(s,'back','되감기',60,{k:'back',p:.45});if(L>=16)AB(s,'eon','영원의 틈',90,{k:'multi',list:[{k:'back',p:.7},{k:'freeze',t:4,dmg:L*50}]})},
   steps:{3:'기술 「시간 정지」: 풍선이 멈춘다',6:'톱니 2개',10:'기술 「되감기」: 모두 온 길의 절반을 되돌아간다',12:'톱니 3개',16:'기술 「영원의 틈」: 거의 처음으로 되돌리고 멈춘다',20:'톱니 5개, 피해 +22'}},
@@ -35,10 +35,10 @@ yeomra:{ n:'염라대왕', role:'혼백 군단의 왕', cost:700, range:185, gem
   d:'이 전장에서 터진 모든 풍선의 넋이 그의 병사가 된다. 많이 잡을수록 군단이 커진다.',
   atks:[{k:'chain',cd:1,dmg:5,pc:6,dt:'N',jump:120,v:'bolt',air:8}],
   lv:(s,a,L)=>{s.camo=true;a.dmg+=L*1.5|0;a.air+=L*6;a.pc+=L>>1;a.cd*=Math.pow(.965,L-1);if(L>=7)a.exec=.08;if(L>=13)a.fx={vul:4,vt:4,air:1};if(L>=20){a.dmg+=70;a.air+=260;a.exec=.15}
-    if(L>=3)AB(s,'judge','심판',45,{k:'exec',x:.25+L*.01,dmg:L*30});if(L>=10)AB(s,'hell','지옥문',65,{k:'rain',dps:L*34,t:10});if(L>=16)AB(s,'army','백귀야행',90,{k:'multi',list:[{k:'summon',n:14,hp:L*70,dmg:20+L*4,v:'soul'},{k:'exec',x:.45,dmg:L*120}]})},
+    if(L>=3)AB(s,'judge','심판',45,{k:'exec',x:.25+L*.01,dmg:L*30});if(L>=10)AB(s,'hell','지옥문',65,{k:'rain',dps:L*34,t:10});if(L>=16)AB(s,'army','백귀야행',90,{k:'multi',list:[{k:'summon',n:14,hp:L*70,dmg:20+L*4,v:'soldier'},{k:'exec',x:.45,dmg:L*120}]})},
   steps:{3:'기술 「심판」: 체력이 얼마 남지 않은 비행선을 모두 처형',7:'체력 8% 이하 비행선을 즉시 처형',10:'기술 「지옥문」: 10초간 온 맵에 큰 피해',13:'사슬에 맞으면 받는 피해 +4',16:'기술 「백귀야행」: 혼백 14기와 대심판',20:'피해 +70, 비행선 피해 +260'}},
 stella:{ n:'은하 여제 스텔라', role:'별자리 진형', cost:720, range:230, gem:4000, c:'#5a55d6', cat:'영웅',
-  d:'타워 둘과 자신을 별로 이어 삼각형을 그린다. 그 안에 든 풍선은 별의 무게에 짓눌린다.',
+  d:'타워 둘과 자신을 별로 이어 삼각형을 그린다. 그 안에 든 풍선은 별의 무게에 짓눌리고, 쏘아 올린 별은 적을 스스로 찾아간다.',
   atks:[{k:'proj',cd:.7,dmg:4,pc:6,dt:'N',sp:520,r:12,v:'orb',home:1,n:2,spr:.8,air:6}],
   lv:(s,a,L)=>{s.camo=true;a.dmg+=L;a.air+=L*5;a.pc+=L>>1;a.cd*=Math.pow(.97,L-1);a.n=2+(L>=6)+(L>=12)+(L>=20)*3;if(L>=8)A(s,{k:'orbit',cd:.2,dmg:3+L,pc:12,dt:'N',n:L>=14?4:2,rad:70,r:18,v:'orb',air:L*3});if(L>=20){a.dmg+=30;a.air+=130}
     if(L>=3)AB(s,'comet','혜성',42,{k:'nuke',target:'all',dmg:L*36});if(L>=10)AB(s,'gravity','중력장',60,{k:'multi',list:[{k:'back',p:.3},{k:'webAll',t:8,vul:6}]});if(L>=16)AB(s,'nova','초신성',95,{k:'nuke',target:'all',dmg:L*330})},
@@ -94,7 +94,7 @@ const HRUN={
  dragoon(t,s,dt,k,p){t.dx??=t.x;t.dy??=t.y-20;let e=t.dT;t.hq=(t.hq||0)-dt;if(!e||e.dead||e.hid||t.hq<=0){t.hq=.6;let b=null,bv=-1e9;for(const q of this.en){if(q.dead||q.hid||!this.sees(s,q))continue;const v=q.d-this.geo.paths[q.p].len+(q.air?120:0);if(v>bv){bv=v;b=q}}e=t.dT=b}
   const g=this.time*1.3,tx=e?e.x+Math.cos(g)*26:t.x+Math.cos(g)*60,ty=e?e.y+Math.sin(g)*26:t.y+Math.sin(g)*36,X=tx-t.dx,Y=ty-t.dy,D=Math.hypot(X,Y)||1,m=Math.min(D,s.fly*p*dt*(t.hT>0?1.4:1));t.dx=clamp(t.dx+X/D*m,85,930);t.dy=clamp(t.dy+Y/D*m,75,590);if(Math.abs(X)>4)t.df=X>0?1:-1;t.dv=m/(dt||1)},
  eve(t,s,dt,k,p){for(const q of this.towers)for(const a in q.abT)if(q.abT[a]>0)q.abT[a]-=dt*.25*p;t.hq=(t.hq??2)-dt;if(t.hq>0||this.state!=='wave')return;t.hq=.4;const P=this.geo.paths;let far=0,air=0,n=0;for(const e of this.en)if(!e.dead){n++;if(e.d>P[e.p].len*.55)far++;if(e.air)air++}if(!(far>6||air||n>90))return;const A=this.abilities().filter(a=>a.ready);if(!A.length)return;const a=A.sort((x,y)=>x.a.cd-y.a.cd)[0];if(this.useAbility(a.t,a.a)){t.hq=1.6;this.emit('hack',a.t.x,a.t.y)}},
- yeomra(t,s,dt,k,p){t.hc??=this.pops;if(this.state!=='wave'){t.hc=Math.max(t.hc,this.pops-70);return}const n=70/p;if(this.pops-t.hc>=n&&this.walk.length<26){t.hc+=n;const pi=this.nid++%this.geo.paths.length;this.addWalker(t,{hp:20+t.lv*t.lv*5,dmg:3+t.lv*1.4,v:'soul',sp:90},pi,this.geo.paths[pi].len-10)}},
+ yeomra(t,s,dt,k,p){t.hc??=this.pops;if(this.state!=='wave'){t.hc=Math.max(t.hc,this.pops-70);return}const n=70/p;if(this.pops-t.hc>=n&&this.walk.length<26){t.hc+=n;const pi=this.nid++%this.geo.paths.length;this.addWalker(t,{hp:20+t.lv*t.lv*5,dmg:3+t.lv*1.4,v:'soldier',sp:90},pi,this.geo.paths[pi].len-10)}},
  stella(t,s,dt,k,p){t.hq=(t.hq||0)-dt;if(t.hq<=0){t.hq=.7;const L=this.towers.filter(q=>q!==t&&(q.x-t.x)**2+(q.y-t.y)**2<(s.range*1.35)**2);let bs=500,b=null;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const S=Math.abs((L[i].x-t.x)*(L[j].y-t.y)-(L[j].x-t.x)*(L[i].y-t.y));if(S>bs){bs=S;b=[L[i],L[j]]}}t.star3=b}
   const b=t.star3;if(!b)return;const[A,B]=b,sg=(x,y,a,b)=>(x-b.x)*(a.y-b.y)-(a.x-b.x)*(y-b.y);const v=Math.round((2+t.lv*.3)*p),sl=Math.max(.5,1-.25*p);for(const e of this.en){if(e.dead)continue;const x=sg(e.x,e.y,t,A),y=sg(e.x,e.y,A,B),z=sg(e.x,e.y,B,t);if((x<0||y<0||z<0)&&(x>0||y>0||z>0))continue;if(v>=e.vul){e.vul=v;e.vT=Math.max(e.vT,.2)}e.sm=Math.min(e.sm,e.b.boss?.9:e.b.tough?.85:sl)}},
  dangun(t,s){if(this.skyT&&this.time>this.skyT){this.skyT=0;this.dirty=true}},

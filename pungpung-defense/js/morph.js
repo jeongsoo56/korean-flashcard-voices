@@ -12,7 +12,7 @@ turtle|water/guns/rain/함포 사격/boat cannon cannon shield plane|fire/flags/
 magpie|wind/feather/echo/그림자 편대/feather feather plane sword crown|fire/feather/rain/콩 폭격/bean eye bomb meteor mountain|star/rays/totem/오작교/feather heart star bridge heart
 elephant|fire/cloud/zone/끓는 웅덩이/hose drop flame wave mountain|water/guns/wave/파도 밀치기/bubble drop cannon shield wave|water/orbit/beam/무지개 물살/hose wheel hose rainbow bridge
 tiger|metal/blades/mark/무쇠 할퀴기/claw claw rock fang mountain|wind/feather/echo/바람 잔상/paw claw feather cloud feather|blood/spikes/arc/피 냄새 사냥/eye claw eye fang skull
-fox|rune/tails/arc/구슬 넋/orb orb flame book crown|fire/feather/zone/여우불 바다/flame flame orb feather sun|shadow/tails/roll/혼백 행렬/eye mask ghost ghost boat
+fox|rune/tails/arc/구슬 넋/orb orb flame book crown|fire/feather/zone/여우불 바다/flame flame orb feather sun|shadow/tails/march/혼백 행렬/eye mask ghost ghost boat
 imugi|bolt/horns/rain/벼락 심판/bolt orb cloud bolt orb|wind/cloud/rift/회오리 되감기/wave wave cloud wheel cloud|bolt/feather/rage/역린/spike heart bell cloud horn
 goblin|gold/rays/coin/금 나와라 뚝딱/flame coin sun sun crown|metal/horns/wave/홍두깨 땅치기/club club club mask horn|shadow/bat/echo/어둠 분신/moon ghost mask cloud eye
 raccoon|gold/orbit/totem/향기로운 탕약/bottle bottle fang drum bottle|poison/tent/mark/변신 저주/drop web bottle skull skull|poison/hoard/zone/물약 웅덩이/bottle bottle coin box atom
@@ -32,7 +32,7 @@ tank|metal/guns/beam/레일 관통/shell cannon shell harpoon laser|fire/chimney
 missile|fire/guns/rain/강철 비/missile star missile hive missile|metal/guns/mark/벙커 파쇄/rocket nail bomb rocket sword|poison/panel/zone/오염 지대/radio flame missile atom skull
 radio|metal/panel/mark/표적 지정/lens bomb eye plane sword|fire/feather/rain/융단 폭격/plane clock plane bomb plane|fire/flame/zone/불바다/book flame flame mountain skull
 mudang|rune/flags/totem/굿거리장단/drum bell knife flag crown|gold/fan/wave/방울 진동/bell fan bell knife flower|rune/talis/life/액막이/eye talis fan ghost sun
-seal|bolt/talis/rain/천뢰부/drop talis bolt cloud talis|rune/talis/arc/부적 번짐/talis talis orb wheel orb|shadow/spikes/roll/강시 돌격/eye talis ghost box crown
+seal|bolt/talis/rain/천뢰부/drop talis bolt cloud talis|rune/talis/arc/부적 번짐/talis talis orb wheel orb|shadow/spikes/march/강시 돌격/eye talis ghost box crown
 doll|blood/thread/arc/붉은 인연/thread thread heart thread wheel|metal/spikes/mark/축시의 못/nail nail skull candle nail|shadow/tent/zone/액운 웅덩이/eye cloud ghost mask skull
 ufo|leaf/rays/rift/견인 광선/laser lens box saucer saucer|bolt/blades/beam/분해 광선/lens knife laser atom planet|gold/hoard/coin/은하 경매/box coin hammer flag planet
 hole|shadow/orbit/rift/중력 끌림/rock orb wave star planet|shadow/tent/zone/작은 특이점/claw thread atom planet eye|fire/rays/nova/초신성/lens star atom sun sun
@@ -46,7 +46,12 @@ const SD=[1,2,5,16,60], SPC=[4,6,10,18,40], SCD=[7,6.2,5.4,4.6,3.8], ROMAN=['I',
 const pickT=(T,...v)=>v[T];
 // 고유기 종류: d 설명(T 0~4), f 발동
 const SIG={
- roll:{d:(T,m)=>`길 위로 ${pickT(T,'작은','단단한','커다란','거대한','산만 한')} 덩어리를 굴려 보낸다`,f(g,t,s,T,o){const e=g.pick(t,s,s.range+60);if(!e)return 0;for(let i=0;i<pickT(T,1,1,2,2,3);i++){const n=g.walk.length;g.addWalker(t,{hp:[6,14,50,190,950][T],dmg:SD[T],v:'sig',sp:110,fx:o.fx},e.p,Math.min(g.geo.paths[e.p].len-5,e.d+70+i*44));const w=g.walk[n];if(w){w.pr=o.p[T];w.c=o.c;w.r=14+T*4}}return 1}},
+ // 던진 물건: 타워에서 곧게 굴러 나가고, 무게만큼 천천히 느려진다. 풍선이 가장 많이 늘어선 쪽을 고른다
+ roll:{d:(T,m,id)=>`${pickT(T,'작은','단단한','커다란','거대한','산만 한')} ${id==='beaver'?'통나무':'도토리'}${pickT(T,id==='beaver'?'을':'를',id==='beaver'?'을':'를',' 둘을',' 둘을',' 셋을')} 곧게 굴려 줄줄이 들이받는다`,f(g,t,s,T,o){const e=g.pick(t,s,s.range+20);if(!e)return 0;const r=14+T*4,len=Math.min(620,s.range*1.5+90),L=g.sigSee(t,s,len),C=[e,...g.sigSee(t,s,s.range+20).filter((_,i,A)=>i%Math.ceil(A.length/12)===0)];let ba=0,bn=-1;
+  for(const q of C){const D=Math.hypot(q.x-t.x,q.y-t.y),[x,y]=g.predict(q,D/330),a=Math.atan2(y-t.y,x-t.x),c=Math.cos(a),n=Math.sin(a);let k=q===e?1.5:0;for(const z of L){const dx=z.x-t.x,dy=z.y-t.y;if(dx*c+dy*n>0&&Math.abs(dx*n-dy*c)<r+z.r)k++}if(k>bn){bn=k;ba=a}}
+  t.ang=ba;t.shot=.16;const N=pickT(T,1,1,2,2,3),dm=Math.round(SD[T]*2*(t.evo?2.5:1));for(let i=0;i<N;i++){const a=ba+(i-(N-1)/2)*.2,c=Math.cos(a),n=Math.sin(a);g.pushProj({x:t.x+c*12,y:t.y+n*12,vx:c*400,vy:n*400,l:len/300,pc:pickT(T,9,14,22,32,60),a:{fx:o.fx,air:0,cer:0,pc:1},t,dmg:dm,dt:'N',v:'acorn',r,roll:t.type==='beaver'?'log':'acorn',c:o.c})}return 1}},
+ // 걷는 무리: 혼백과 강시는 제 발로 길을 거슬러 간다
+ march:{d:(T,m,id)=>`${id==='seal'?'강시':'혼백'} ${pickT(T,1,1,2,2,3)}기가 길을 거슬러 행진한다`,f(g,t,s,T,o){const e=g.pick(t,s,s.range+60);if(!e)return 0;for(let i=0;i<pickT(T,1,1,2,2,3);i++){const n=g.walk.length;g.addWalker(t,{hp:[6,14,50,190,950][T],dmg:SD[T],v:t.type==='seal'?'jiang':'soul',sp:95,fx:o.fx},e.p,Math.min(g.geo.paths[e.p].len-5,e.d+70+i*44));const w=g.walk[n];if(w)w.r=14+T*4}return 1}},
  rain:{d:T=>`하늘에서 ${pickT(T,2,3,4,6,10)}발이 떨어진다`,f(g,t,s,T,o){const L=g.sigSee(t,s,s.range+40);if(!L.length)return 0;for(let i=0;i<pickT(T,2,3,4,6,10);i++){const e=L[(g.rng()*L.length)|0],x=e.x+(g.rng()-.5)*20,y=e.y+(g.rng()-.5)*20;g.later(.4+i*.07,()=>g.area(t,s,x,y,34+T*7,T,o,.6));g.emit('sig',x,y,{p:'rain',o,T,dl:i*.07})}return 1}},
  nova:{d:T=>`주위로 ${pickT(T,'작은 고리','고리','두 겹 고리','거대한 고리','세 겹 고리')}가 터져 나간다`,f(g,t,s,T,o){const R=s.range<5000?s.range:260;if(!g.sigSee(t,s,R).length)return 0;for(let i=0;i<pickT(T,1,1,2,2,3);i++)g.later(i*.22,()=>{g.area(t,s,t.x,t.y,R,T,o,.7,1.6);g.emit('sig',t.x,t.y,{p:'nova',o,T,r:R})});return 1}},
  zone:{d:T=>`길에 ${pickT(T,2.5,3,3.5,4.5,6)}초 동안 남는 자리를 깐다`,f(g,t,s,T,o){const e=g.pick(t,s,s.range+20);if(!e)return 0;(g.zones??=[]).push({x:e.x,y:e.y,r:30+T*9,t:pickT(T,2.5,3,3.5,4.5,6),tk:0,T,o,s:t});if(g.zones.length>30)g.zones.shift();return 1}},

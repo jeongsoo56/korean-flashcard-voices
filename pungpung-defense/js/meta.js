@@ -8,7 +8,7 @@ hong:{ n:'홍길동', role:'분신술 돌격대장', cost:540, range:150, gem:0,
   steps:{3:'기술 「분신술」: 분신들이 길을 거슬러 달린다',5:'은신 탐지',7:'부채 2개',9:'모든 풍선 관통',10:'기술 「축지법」: 화면 전체를 벤다',13:'부채 3개',16:'피해 +8, 비행선 피해 +12',20:'부채 5개, 축지법 피해 6,000'}},
 fairy:{ n:'선녀', role:'강화와 치유', cost:600, range:165, gem:60, c:'#e58fb0', cat:'영웅',
   d:'날개옷 자락으로 풍선을 늦추고 이웃 타워의 기운을 북돋운다.',
-  atks:[{k:'proj',cd:1.1,dmg:1,pc:3,dt:'M',sp:460,r:12,v:'petal',home:1,fx:{slow:.7,st:2}}],
+  atks:[{k:'proj',cd:1.1,dmg:1,pc:4,dt:'M',sp:520,r:13,v:'petal',fx:{slow:.7,st:2}}],
   lv:(s,a,L)=>{a.dmg+=Math.floor(L/4);a.pc+=Math.floor(L/2);a.cd*=Math.pow(.96,L-1);s.aura={rate:.05+Math.floor(L/4)*.03,rng:L>=6?.08:0};if(L>=5)s.aura.pc=1;if(L>=8)s.regen=2;if(L>=12)s.aura.dmg=1;if(L>=15)a.n=3;a.spr=.6;if(L>=20){s.aura.dmg=3;s.aura.air=6;a.dmg+=14;a.dt='N'}
     if(L>=3)AB(s,'veil','날개옷',45,{k:'freeze',t:2+L*.1,dmg:L}); if(L>=10)AB(s,'heal','천상의 복숭아',70,{k:'lives',n:15+L,haste:1.5,t:10})},
   steps:{3:'기술 「날개옷」: 화면의 풍선을 재운다',5:'주변 관통 +1',6:'주변 사거리 +8%',8:'라운드마다 목숨 +2',10:'기술 「천상의 복숭아」: 목숨 회복, 모든 타워 1.5배 속도',12:'주변 피해 +1',15:'꽃잎 3장',20:'주변 피해 +3, 비행선 피해 +6'}},

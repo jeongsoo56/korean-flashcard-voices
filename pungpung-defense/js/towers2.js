@@ -123,7 +123,7 @@ golem:{ n:'증기 골렘', role:'과열 엔진', cost:620, lv:8, range:135, cat:
 },
 clock:{ n:'시계공 햄스터', role:'시간 되감기', cost:640, lv:14, range:140, cat:'기계', c:'#c79a3a', ground:true,
   d:'앞서 나간 풍선의 시간을 되감아 지나온 길로 돌려보낸다.', trait:'정각: 5라운드마다 그 라운드 동안 공격 속도 +60%',
-  atks:[{k:'proj',cd:1.1,dmg:1,pc:3,dt:'S',sp:420,r:11,home:1,v:'cog'},{k:'rewind',cd:5,n:5,back:130,max:2}],
+  atks:[{k:'proj',cd:1,dmg:1,pc:4,dt:'S',sp:520,r:12,v:'cog'},{k:'rewind',cd:5,n:5,back:130,max:2}],
   paths:[['톱니바퀴',[
     ['날 선 톱니',200,'피해 +1, 관통 +2',(s,a)=>{a.dmg+=1;a.pc+=2}],
     ['태엽 감기',380,'공격 속도 +35%',(s,a)=>{a.cd*=.74}],
