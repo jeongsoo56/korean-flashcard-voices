@@ -214,12 +214,12 @@ class Game{
       if(p.k===2){ // 곡사
         const u=p.age/p.T;p.x=p.sx+(p.tx-p.sx)*Math.min(1,u);p.y=p.sy+(p.ty-p.sy)*Math.min(1,u);p.h0=Math.sin(Math.min(1,u)*Math.PI)*Math.min(70,p.T*110);
         if(u>=1){this.splash(p.tx,p.ty,p.a.spl,p.t);if(p.a.frag)this.frag(p.tx,p.ty,p.a.frag,p.t);alive=false}
-      }else{
+      }else{const v2=p.k===1?0:Math.hypot(p.vx,p.vy)*dt,ns=v2>20?Math.ceil(v2/(p.r+9)):1,h=dt/ns;for(let sb=0;sb<ns&&alive;sb++){
         if(p.k===1){const u=p.age/p.T;if(u>=1){alive=false}else{const al=p.L*Math.sin(Math.PI*u),la=p.L*.36*Math.sin(2*Math.PI*u)*p.side;p.x=p.ox+p.cx*al-p.cy*la;p.y=p.oy+p.cy*al+p.cx*la;if(!p.back&&u>.5){p.back=1;p.h.length=0}}}
         else{
           if(p.home){p.ht=(p.ht||0)-dt;if(p.ht<=0||!p.hg||p.hg.dead){p.ht=.12;p.hg=null;let b=170*170;const q=this.query(p.x,p.y,130,TMP2);for(const e of q){if(p.h.includes(e.id)||!this.sees(p.t.s,e))continue;const d=(e.x-p.x)**2+(e.y-p.y)**2;if(d<b){b=d;p.hg=e}}}
             if(p.hg){const s=Math.hypot(p.vx,p.vy),g=Math.atan2(p.hg.y-p.y,p.hg.x-p.x),c=Math.atan2(p.vy,p.vx);let q=g-c;while(q>Math.PI)q-=6.283;while(q<-Math.PI)q+=6.283;const m=clamp(q,-9*dt,9*dt)+c;p.vx=Math.cos(m)*s;p.vy=Math.sin(m)*s}}
-          p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;if(p.l<=0||p.x<-60||p.x>WW+60||p.y<-60||p.y>WH+60){alive=false;if(p.ex)this.splash(p.x,p.y,p.a.spl,p.t)}
+          p.x+=p.vx*h;p.y+=p.vy*h;p.l-=h;if(p.l<=0||p.x<-60||p.x>WW+60||p.y<-60||p.y>WH+60){alive=false;if(p.ex)this.splash(p.x,p.y,p.a.spl,p.t)}
         }
         if(alive&&p.k!==1&&p.block){for(const r of this.rocks)if((p.x-r.x)**2+(p.y-r.y)**2<(r.r*.8)**2){alive=false;break}}
         if(alive){
@@ -233,7 +233,7 @@ class Game{
               if(!ok&&p.r<14){alive=false;break}
               if(--p.pc<=0){alive=false;break}
             }}
-        }
+        }}
       }
       if(alive)P[j++]=p;
     }
@@ -392,10 +392,14 @@ class Game{
     if(s.slowField||s.noRegrow||s.reveal||s.fieldVul){const L=this.query(t.x,t.y,s.range,TMP);for(const e of L){if(s.noRegrow)e.noRe=true;if(s.reveal)e.seen=.2;if(s.fieldVul){e.vul=Math.max(e.vul,s.fieldVul);e.vT=Math.max(e.vT,.2)}if(s.slowField){if(!e.air)e.sm=Math.min(e.sm,s.slowField);else if(s.slowAir&&!e.b.tough)e.sm=Math.min(e.sm,s.slowAir)}}}
     const Q=RUN2[t.type];if(Q)k*=Q.call(this,t,s,dt,k);
     k*=this.runSig(t,s,k);
-    t.orb+=k*4;t.pl+=k*.9*(Math.min(1.5,1));t.beam=0;
+    t.orb+=k*4;for(let i=0;i<s.atks.length;i++)if(s.atks[i].k==='orbit')this.orbits(t,s,s.atks[i],dt);t.pl+=k*.9*(Math.min(1.5,1));t.beam=0;
     if(!this.en.length){for(let i=0;i<s.atks.length;i++)if((t.cd[i]||0)>0)t.cd[i]-=k;return}
     for(let i=0;i<s.atks.length;i++){const a=s.atks[i];let c=(t.cd[i]||0)-k;let g=0;while(c<=0&&g++<6){if(this.fire(t,s,a,i)){c+=a.cd;if(s.wrath&&i===0)t.wr=Math.min(1,(t.wr||0)+.08)}else{c=.04;break}}t.cd[i]=c}
   }
+  // 달마다 다른 풍선을 맡아, 그 거리까지 궤도를 옮긴다. 맡을 풍선이 없으면 가까이 돌아온다
+  orbits(t,s,a,dt){const Q=t.oR??=[],T=t.oT??=[];Q.length=T.length=a.n;t.oC=(t.oC||0)-dt;const re=t.oC<=0;if(re)t.oC=.12;let L=null;
+    for(let i=0;i<a.n;i++){let e=T[i];if(re||e&&e.dead){L??=this.query(t.x,t.y,s.range,[]).filter(e=>this.sees(s,e)).sort((p,q)=>q.d-p.d);e=T[i]=L.length?L[Math.floor(i*L.length/a.n)]:null}
+      const to=e?clamp(Math.hypot(e.x-t.x,e.y-t.y),30,s.range):Math.min(a.rad,s.range),c=Q[i]===undefined?a.rad:Q[i],m=520*dt;Q[i]=c+clamp(to-c,-m,m)}}
   planePos(t,i,n){const c=t.aim||t,u=t.pl+i/n*6.283,R=t.s.range>400?170:155;return[clamp(c.x+Math.cos(u)*R*1.15,20,WW-20),clamp(c.y+Math.sin(u*(1))*R*.78,20,WH-20),u]}
   fire(t,s,a,idx){
     const face=e=>{t.face=e.x>=t.x?1:-1;t.ang=Math.atan2(e.y-t.y,e.x-t.x);t.shot=.14};
@@ -405,16 +409,18 @@ class Game{
         if(a.k==='radial'){const o=this.time*1.7;for(let i=0;i<a.n;i++){const g=o+i/a.n*6.283;this.pushProj({x:t.x,y:t.y,vx:Math.cos(g)*a.sp,vy:Math.sin(g)*a.sp,l:s.range*1.15/a.sp,pc:a.pc,a,t,dmg:a.dmg,dt:a.dt,v:a.v,r:a.r})}this.emit('shoot',t.x,t.y,{v:a.v,g:t.ang});return true}
         if(a.k==='lob'){const D=Math.hypot(e.x-t.x,e.y-t.y),T=D/a.sp+.12;const[x,y]=this.predict(e,T);this.pushProj({k:2,x:t.x,y:t.y,sx:t.x,sy:t.y,tx:x,ty:y,T,a,t,v:a.v,r:9});this.emit('shoot',t.x,t.y,{v:a.v,g:t.ang});return true}
         const D=Math.hypot(e.x-t.x,e.y-t.y);
-        if(a.k==='boom'){for(let i=0;i<a.n;i++){const g=t.ang+(i-(a.n-1)/2)*.5;const L=clamp(D*1.15,s.range*.6,s.range*1.1);this.pushProj({k:1,x:t.x,y:t.y,ox:t.x,oy:t.y,cx:Math.cos(g),cy:Math.sin(g),L,side:i%2?-1:1,T:a.T,pc:a.pc,a,t,dmg:a.dmg,dt:a.dt,v:a.v,r:a.r})}this.emit('shoot',t.x,t.y,{v:a.v,g:t.ang});return true}
+        if(a.k==='boom'){for(let i=0;i<a.n;i++){const L=clamp(D*1.15,s.range*.6,s.range*1.1),sd=i%2?-1:1;let u=Math.asin(Math.min(1,D/L))/Math.PI;for(let q=0;q<3;q++)u=Math.asin(Math.min(1,D/L/Math.hypot(1,.72*Math.cos(Math.PI*u))))/Math.PI;const g=t.ang+(i-(a.n>>1))*.5-sd*Math.atan(.72*Math.cos(Math.PI*u));this.pushProj({k:1,x:t.x,y:t.y,ox:t.x,oy:t.y,cx:Math.cos(g),cy:Math.sin(g),L,side:sd,T:a.T,pc:a.pc,a,t,dmg:a.dmg,dt:a.dt,v:a.v,r:a.r})}this.emit('shoot',t.x,t.y,{v:a.v,g:t.ang});return true}
         const[x,y]=this.predict(e,D/a.sp);const g=Math.atan2(y-t.y,x-t.x);
-        for(let i=0;i<a.n;i++){const q=g+(a.n>1?(i/(a.n-1)-.5)*a.spr*(a.n>2?2:1):0);this.pushProj({x:t.x+Math.cos(q)*10,y:t.y+Math.sin(q)*10,vx:Math.cos(q)*a.sp,vy:Math.sin(q)*a.sp,l:a.life||s.range*1.3/a.sp,pc:a.pc,a,t,dmg:a.dmg,dt:a.dt,v:a.v,r:a.r,home:a.home,block:t.los})}
+        const ev=a.n%2?0:(t.alt=!t.alt)?.5:-.5;for(let i=0;i<a.n;i++){const q=g+(a.n>1?((i+ev)/(a.n-1)-.5)*a.spr*(a.n>2?2:1):0);this.pushProj({x:t.x+Math.cos(q)*10,y:t.y+Math.sin(q)*10,vx:Math.cos(q)*a.sp,vy:Math.sin(q)*a.sp,l:a.life||s.range*1.3/a.sp,pc:a.pc,a,t,dmg:a.dmg,dt:a.dt,v:a.v,r:a.r,home:a.home,block:t.los})}
         this.emit('shoot',t.x,t.y,{v:a.v,g:t.ang});return true}
       case'pulse':case'claw':{
         const L=this.query(t.x,t.y,s.range,[]);const V=L.filter(e=>this.sees(s,e));if(!V.length)return false;
         if(V.length>a.pc||a.k==='claw')V.sort(t.mode==='strong'?(p,q)=>RANKS[q.k]-RANKS[p.k]||q.d-p.d:(p,q)=>q.d-p.d);
         face(V[0]);let n=a.pc;for(const e of V){if(n--<=0)break;this.hit(e,a.dmg,a.dt,t,a)}
         this.emit(a.k,t.x,t.y,{r:s.range,v:a.v,g:t.ang});return true}
-      case'orbit':{const h=[];for(let i=0;i<a.n;i++){const g=t.orb+i/a.n*6.283;const L=this.query(t.x+Math.cos(g)*a.rad,t.y+Math.sin(g)*a.rad,a.r,[]);let n=a.pc;for(const e of L){if(n--<=0)break;if(!this.sees(s,e)||h.includes(e.id))continue;h.push(e.id);this.hit(e,a.dmg,a.dt,t,a)}}return true}
+      case'orbit':{const Q=t.oR;if(!Q)return false;const h=[],ar=Math.min(6.283,4*a.cd+.12);
+        for(const e of this.query(t.x,t.y,s.range+a.r,[]))if(this.sees(s,e)){const D=Math.hypot(e.x-t.x,e.y-t.y),R=a.r+e.r,g=Math.atan2(e.y-t.y,e.x-t.x);for(let i=0;i<a.n;i++){if(Math.abs(D-(Q[i]||a.rad))>R)continue;let b=(t.orb+i/a.n*6.283-g)%6.283;if(b<0)b+=6.283;const w=Math.min(1.5,R/Math.max(20,D));if(b<=ar+w||b>=6.283-w){h.push([i,e]);break}}}
+        const n=Array(a.n).fill(a.pc);for(const[i,e]of h)if(!e.dead&&n[i]-->0)this.hit(e,a.dmg,a.dt,t,a);return true}
       case'hit':{const e=this.target(t,s,s.range);if(!e)return false;face(e);let cur=e,px=t.x,py=t.y;const h=[e.id];const nb=(a.bounce||0)+1;
         for(let i=0;i<nb&&cur;i++){this.emit('tracer',px,py,{x2:cur.x,y2:cur.y,v:a.v});px=cur.x;py=cur.y;this.hit(cur,a.dmg,a.dt,t,a,h);if(a.frag&&i===0)this.frag(px,py,a.frag,t);if(i+1<nb){let b=200*200,nx=null;const q=this.query(px,py,190,TMP);for(const o of q){if(h.includes(o.id)||!this.sees(s,o))continue;const d=(o.x-px)**2+(o.y-py)**2;if(d<b){b=d;nx=o}}if(nx)h.push(nx.id);cur=nx}}
         return true}
@@ -425,8 +431,8 @@ class Game{
         for(let i=0;i<a.n;i++){const q=g+(a.n>1?(i/(a.n-1)-.5)*a.spr*2:0),cx=Math.cos(q),cy=Math.sin(q);const L=[];for(const e of this.en){if(e.dead||e.hid||!this.sees(s,e))continue;const dx=e.x-t.x,dy=e.y-t.y,al=dx*cx+dy*cy;if(al<0||al>a.len)continue;if(Math.abs(dx*cy-dy*cx)<a.w+e.r*.8){e._al=al;L.push(e)}}
           let end=a.len;if(L.length){any=true;L.sort((p,q)=>p._al-q._al);let n=a.pc;for(const e of L){if(n--<=0){end=e._al;break}this.hit(e,a.dmg,a.dt,t,a);if(a.spl&&n===a.pc-1)this.splash(e.x,e.y,a.spl,t)}}t.beams.push([q,end])}
         if(any){t.beam=1;t.beamT=this.time;t.shot=.14;this.emit('shoot',t.x,t.y,{v:'water'})}return any}
-      case'ace':{for(let i=0;i<a.n;i++){const[x,y,u]=this.planePos(t,i,a.n);for(let q=0;q<a.shots;q++){const g=u+q/a.shots*6.283;this.pushProj({x,y,vx:Math.cos(g)*a.sp,vy:Math.sin(g)*a.sp,l:.62,pc:a.pc,a,t,dmg:a.dmg,dt:a.dt,v:a.v,r:a.r,home:a.home})}}return true}
-      case'acebomb':{const n=s.atks[0].n||1;let any=false;for(let i=0;i<n;i++){const[x,y]=this.planePos(t,i,n);const L=this.query(x,y,95,TMP).filter(e=>this.sees(s,e));if(L.length){any=true;const e=L[0];const T=.35,[tx,ty]=this.predict(e,T);this.pushProj({k:2,x,y,sx:x,sy:y,tx,ty,T,a,t,v:'bomb',r:8})}}return any}
+      case'ace':{for(let i=0;i<a.n;i++){const[x,y,u]=this.planePos(t,i,a.n);let g0=u,bd=a.sp*.62+10;bd*=bd;for(const e of this.query(x,y,a.sp*.62,TMP))if(this.sees(s,e)){const d=(e.x-x)**2+(e.y-y)**2;if(d<bd){bd=d;const[X,Y]=this.predict(e,Math.sqrt(d)/a.sp);g0=Math.atan2(Y-y,X-x)}}for(let q=0;q<a.shots;q++){const g=g0+q/a.shots*6.283;this.pushProj({x,y,vx:Math.cos(g)*a.sp,vy:Math.sin(g)*a.sp,l:.62,pc:a.pc,a,t,dmg:a.dmg,dt:a.dt,v:a.v,r:a.r,home:a.home})}}return true}
+      case'acebomb':{const n=s.atks[0].n||1;let any=false;for(let i=0;i<n;i++){const[x,y]=this.planePos(t,i,n);const L=this.query(x,y,165,TMP).filter(e=>this.sees(s,e));if(L.length){any=true;const e=L[0];const T=.35,[tx,ty]=this.predict(e,T);this.pushProj({k:2,x,y,sx:x,sy:y,tx,ty,T,a,t,v:'bomb',r:8})}}return any}
       case'trap':{if(this.state!=='wave'||!t.tp||!t.tp.length)return false;const i=s.smart?Math.floor(this.rng()**2.2*t.tp.length):Math.floor(this.rng()*t.tp.length),p=t.tp[i];this.addTrap(t,a,p[0]+(this.rng()-.5)*14,p[1]+(this.rng()-.5)*14,p[2],p[3]);t.shot=.14;t.face=p[0]>=t.x?1:-1;return true}
       case'wall':{const e=this.target(t,s,s.range);if(!e)return false;this.addTrap(t,a,e.x,e.y,0,0);return true}
       case'walker':{if(!t.tp||!t.tp.length)return false;let b=t.tp[0];for(const p of t.tp)if(p[2]>b[2])b=p;const o=t.tp.filter(p=>p[3]===(this.nid%this.geo.paths.length));for(const p of o)if(b[3]!==p[3]||p[2]>b[2])b=p;this.nid++;this.addWalker(t,a,b[3],b[2]);return true}
